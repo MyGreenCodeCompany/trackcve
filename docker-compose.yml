@@ -5,7 +5,7 @@ name: trackcve
 
 services:
   app:
-    # Version précise conseillée en production (ex. :1.0.0) ; « latest » = dernière publiée.
+    # Version précise conseillée en production (ex. :0.1.0) ; « latest » = dernière publiée.
     image: ${TRACKCVE_IMAGE:-mygreencode/trackcve:latest}
     restart: unless-stopped
     env_file: .env

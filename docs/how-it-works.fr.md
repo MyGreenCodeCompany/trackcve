@@ -1,17 +1,19 @@
 # TrackCVE : fonctionnement détaillé
 
-> Référence technique (en français). Pour démarrer, voir le [README](../README.fr.md) et le
-> [guide d'installation](installation.md).
+[English](how-it-works.md) · Français
+
+> Référence technique. Pour démarrer, voir le [README](../README.fr.md) et le
+> [guide d'installation](installation.fr.md).
 
 ## Fonctionnement
 
-1. **Connexions GitLab** : vous déclarez une ou plusieurs instances (URL, jeton `read_api`, certificat interne éventuel). TrackCVE teste le jeton (validité, droits, date d'expiration) et découvre les dépôts accessibles.
+1. **Connexions GitLab et GitHub** : vous déclarez une ou plusieurs instances (URL, jeton `read_api`, certificat interne éventuel). TrackCVE teste le jeton (validité, droits, date d'expiration) et découvre les dépôts accessibles.
 2. **Projets** : vous cochez les dépôts à suivre et, si besoin, la branche (par défaut, celle du dépôt).
 3. **Scan** : TrackCVE lit l'arborescence du dépôt par l'API, télécharge uniquement les fichiers de dépendances (lockfiles et manifestes, 500 fichiers et 10 Mo par fichier au plus), les fait analyser par osv-scanner et enregistre l'inventaire (paquet, version, directe ou transitive, dev ou prod). Le code n'est jamais cloné ni exécuté.
 4. **Correspondance** : l'inventaire est comparé à OSV.dev. Les alias (CVE, GHSA, PYSEC…) sont fusionnés : une faille = une ligne. Le score CVSS (3.1, 3.0, 4.0 ou 2.0) est calculé à partir du vecteur.
 5. **Priorisation** : chaque CVE reçoit son score **EPSS** (probabilité d'exploitation, FIRST.org) et, si elle est exploitée activement, le badge **KEV** (catalogue de la CISA). Une faille KEV est traitée comme critique.
 6. **Alertes** : chaque vulnérabilité est classée (immédiat, quotidien, mensuel) puis envoyée une seule fois par niveau et par canal : mail, et si vous les activez **Slack** et **Microsoft Teams** (webhooks entrants, mêmes règles). Si son score augmente, ou si elle entre dans le catalogue KEV, elle repart au niveau supérieur.
-7. **Correction** : depuis le détail d'une vulnérabilité, un clic crée un **ticket GitLab** (dépendances touchées, version corrigée, liens). Facultatif : il faut un jeton avec le scope `api`.
+7. **Correction** : depuis le détail d'une vulnérabilité, un clic crée un **ticket GitLab ou GitHub** (dépendances touchées, version corrigée, liens). Facultatif : il faut un jeton avec le scope `api` (GitLab) ou la permission _Issues_ en écriture (GitHub).
 8. **Images Docker** : à chaque scan complet, TrackCVE télécharge (sans Docker) les images de base des Dockerfile et les images du registre GitLab du projet, et osv-scanner relève leurs paquets système (Debian, Alpine, Ubuntu…) et de langage. Ils rejoignent l'inventaire comme dépendances transitives d'un « fichier » `image:<référence>`.
 9. **Maintenance** : TrackCVE signale les dépendances directes **dépréciées ou sans nouvelle version depuis 24 mois** (deps.dev, Packagist) et les **runtimes en fin de support** (Node.js, Python, PHP, Go, Ruby lus dans les Dockerfile, `.nvmrc`, `engines`, `requires-python`…, dates d'endoflife.date).
 
@@ -29,10 +31,10 @@ Les tâches utilisent [pg-boss](https://github.com/timgit/pg-boss) : la file est
 
 ## Configuration
 
-| Où             | Quoi                                                                                                                                     |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Fichier `.env` | Ce qui est nécessaire au démarrage : base de données, clé de chiffrement, port, niveau de logs. Voir [`.env.example`](../.env.example).  |
-| Interface web  | Connexions GitLab, projets suivis, tranches et horaires d'alerte, **serveur SMTP** (hôte, port, identifiants, expéditeur, mail de test). |
+| Où             | Quoi                                                                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fichier `.env` | Ce qui est nécessaire au démarrage : base de données, clé de chiffrement, port, niveau de logs. Voir [`.env.example`](../.env.example).           |
+| Interface web  | Connexions GitLab / GitHub, projets suivis, tranches et horaires d'alerte, **serveur SMTP** (hôte, port, identifiants, expéditeur, mail de test). |
 
 Variables d'environnement :
 
@@ -49,7 +51,7 @@ Variables d'environnement :
 | `EPSS_API_URL`, `KEV_FEED_URL`                           | FIRST.org, CISA                     | Sources de la priorisation (miroir interne éventuel)                                           |
 | `DEPS_DEV_API_URL`, `PACKAGIST_URL`, `ENDOFLIFE_API_URL` | deps.dev, Packagist, endoflife.date | Sources de la santé des dépendances et des runtimes                                            |
 | `STALE_PACKAGE_MONTHS`                                   | `24`                                | Un paquet sans nouvelle version depuis ce nombre de mois est signalé « abandonné ? »           |
-| `SMTP_HOST`, `SMTP_PORT`…                                | MailDev                             | Valeurs SMTP **initiales** ; ensuite, c'est l'écran « Serveur mail » qui fait foi              |
+| `SMTP_HOST`, `SMTP_PORT`…                                | `localhost:1025`                    | Valeurs SMTP **initiales** ; ensuite, c'est l'écran « Serveur mail » qui fait foi              |
 
 ### Connexion à GitLab
 
@@ -85,7 +87,7 @@ Menu **Serveurs > Ajouter un serveur** : TrackCVE affiche une commande à coller
 (dpkg, rpm ou apk) et en envoie un premier tout de suite. Les paquets sont comparés aux avis OSV de la
 distribution (Debian, Ubuntu, RHEL, Rocky Linux, AlmaLinux, Alpine), avec les mêmes alertes, la même note et la
 fin de support du système (endoflife.date). TrackCVE n'a aucun accès aux serveurs : chacun envoie son inventaire
-avec un jeton qui ne sert qu'à ça. Détails : [guide d'installation](installation.md#8-bis-surveiller-les-paquets-de-vos-serveurs).
+avec un jeton qui ne sert qu'à ça. Détails : [guide d'installation](installation.fr.md#8-bis-surveiller-les-paquets-de-vos-serveurs).
 
 ### Assistant IA (MCP)
 
@@ -115,10 +117,10 @@ propres projets. Il cesse de fonctionner s'il est supprimé, s'il expire ou si l
 
 ### Utilisateurs et partage
 
-- Le compte créé au premier lancement est **admin**. Après une mise à jour depuis une version mono-utilisateur, le compte existant devient admin et garde toutes ses données.
+- Le compte créé au premier lancement est **admin**.
 - Un admin crée les autres comptes dans « Utilisateurs » : TrackCVE affiche une seule fois un **mot de passe temporaire**, à transmettre ; la personne choisit le sien à la première connexion. L'admin peut aussi bloquer un compte, réinitialiser son mot de passe ou le passer admin.
 - Seuls les admins règlent le **serveur mail**, commun à tous. Pour le reste, un admin voit la même chose qu'un utilisateur.
-- Chaque utilisateur ajoute **ses** connexions GitLab avec **son** jeton et ne voit que ses projets.
+- Chaque utilisateur ajoute **ses** connexions GitLab ou GitHub avec **son** jeton et ne voit que ses projets.
 - Sur la page d'un projet, « Partager » invite un autre utilisateur (il doit déjà avoir un compte). L'invité consulte le projet, reçoit ses alertes selon ses propres réglages et peut relancer un scan ; il ne peut rien modifier.
 
 ### Slack et Microsoft Teams
@@ -132,12 +134,12 @@ Les alertes sont les mêmes que les mails (immédiates, récap quotidien, bilan 
 
 ### Sécurité
 
-- Compte administrateur par défaut au premier démarrage, puis comptes créés par un admin ; mot de passe temporaire à changer à la première connexion ; mot de passe haché avec **Argon2id** ; session dans un cookie `HttpOnly`, `SameSite=Strict` (7 jours) ; 10 échecs de connexion par quart d'heure et par adresse IP. Un compte bloqué perd ses sessions immédiatement.
+- Compte administrateur par défaut au premier démarrage, puis comptes créés par un admin ; mot de passe temporaire à changer à la première connexion ; mot de passe haché avec **Argon2id** ; session dans un cookie `HttpOnly`, `SameSite=Strict` (fermée après 30 minutes d'inactivité et 12 heures au plus, réglable par un admin) ; 10 échecs de connexion par quart d'heure et par adresse IP. Un compte bloqué perd ses sessions immédiatement.
 - Chaque requête vérifie le droit sur le projet : un projet ni possédé ni partagé répond 404, une modification par un invité répond 403.
-- Les jetons GitLab et le mot de passe SMTP sont **chiffrés en base** (AES-256-GCM) et ne sont jamais renvoyés à l'interface.
+- Les jetons GitLab / GitHub, les webhooks et le mot de passe SMTP sont **chiffrés en base** (AES-256-GCM) et ne sont jamais renvoyés à l'interface.
 - Le jeton n'est envoyé qu'à l'URL de l'instance déclarée (y compris en suivant la pagination).
 - Le contenu des dépôts est traité comme non fiable : taille bornée, chemins vérifiés, aucun code exécuté.
-- TrackCVE n'écrit jamais dans GitLab, sauf quand vous cliquez sur « Créer un ticket GitLab » (scope `api` requis, sans nouvel essai automatique pour ne jamais créer de doublon).
+- TrackCVE n'écrit jamais dans GitLab ou GitHub, sauf quand vous cliquez sur « Créer un ticket » (scope `api` ou permission _Issues_ requis, sans nouvel essai automatique pour ne jamais créer de doublon).
 - Le jeton GitLab n'est envoyé qu'au registre de l'instance (hôte annoncé par l'API GitLab) ; les images publiques sont téléchargées sans identifiants. Les images ne sont jamais exécutées : osv-scanner lit seulement leurs fichiers.
 - Données envoyées aux services publics : identifiants CVE (FIRST.org), noms de paquets publics (deps.dev, Packagist). Aucun nom de projet ni de dépôt.
 - En production, placez TrackCVE derrière un reverse proxy HTTPS et mettez `TRUST_PROXY=true`.
@@ -145,14 +147,14 @@ Les alertes sont les mêmes que les mails (immédiates, récap quotidien, bilan 
 ## Architecture
 
 ```
-┌──────────────┐  /api/v1  ┌───────────────────────────────┐
-│ React (Vite) │ ────────► │ Express 5 (TypeScript)        │──► GitLab (API)
-└──────────────┘           │  · connecteur GitLab           │──► OSV.dev
+┌──────────────┐  /api/v1  ┌────────────────────────────────┐
+│ React (Vite) │ ────────► │ Express 5 (TypeScript)         │──► GitLab / GitHub (API)
+└──────────────┘           │  · connecteurs GitLab, GitHub  │──► OSV.dev
                            │  · osv-scanner (inventaire)    │──► SMTP
                            │  · jobs planifiés + alertes    │
-                           └──────────────┬────────────────┘
-                                          ▼
-                                    PostgreSQL 19
+                           └───────────────┬────────────────┘
+                                           ▼
+                                     PostgreSQL 19
 ```
 
 | Composant   | Version                              |
@@ -167,15 +169,17 @@ Les alertes sont les mêmes que les mails (immédiates, récap quotidien, bilan 
 
 ## Développement
 
-Prérequis : Node.js 26 (voir `.nvmrc`) et Docker pour la base et MailDev.
+Prérequis : Node.js 26 (voir `.nvmrc`), Docker pour la base et MailDev, et [osv-scanner](https://github.com/google/osv-scanner/releases) 2.7 dans le `PATH` pour lancer des scans (déjà inclus dans l'image Docker). Sous Windows, utilisez WSL (`npm run dev` lance deux processus avec `&`).
 
 ```bash
 npm install
 docker compose -f docker-compose.dev.yml up -d   # PostgreSQL + MailDev
-cp .env.example .env                              # puis, pour le dev :
-#   NODE_ENV=development
-#   DATABASE_URL=postgres://trackcve:trackcve@localhost:5432/trackcve
-#   SMTP_HOST=localhost
+cat > .env <<EOF
+NODE_ENV=development
+DATABASE_URL=postgres://trackcve:trackcve@localhost:5432/trackcve
+APP_ENCRYPTION_KEY=$(openssl rand -base64 32)
+SMTP_HOST=localhost
+EOF
 npm run db:migrate
 npm run dev        # API sur :3000, interface sur http://localhost:5173
 ```
@@ -185,17 +189,18 @@ npm run dev        # API sur :3000, interface sur http://localhost:5173
 | `npm run dev`                        | Lance l'API (rechargement auto) et l'interface |
 | `npm test`                           | Tests (Vitest + Supertest)                     |
 | `npm run lint`                       | ESLint                                         |
-| `npm run format`                     | Prettier                                       |
+| `npm run format` / `format:check`    | Prettier (correction / vérification)           |
 | `npm run typecheck`                  | Vérification TypeScript                        |
 | `npm run build`                      | Compilation de production                      |
 | `npm run db:migrate` / `db:rollback` | Migrations de la base                          |
 
 ### Test de bout en bout
 
-Le dossier [`e2e/`](../e2e) contient un **faux GitLab HTTPS** (Node seul, certificat émis par une autorité de test)
-qui sert cinq dépôts d'exemple (npm, PyPI, Go, et un dépôt sans dépendance), et un scénario complet :
+Le dossier [`e2e/`](../e2e) contient un **faux GitLab HTTPS** (Node seul, certificat émis par une autorité de test),
+qui imite aussi GitHub Enterprise Server, un mini registre de conteneurs et un faux webhook Slack / Teams.
+Il sert des dépôts d'exemple (npm, PyPI, Go, et un dépôt sans dépendance). Le scénario complet couvre :
 compte, mail de test, connexion avec certificat interne, suivi des projets, scans, vulnérabilités, SBOM,
-mails immédiats dans MailDev, absence de doublon, scan sauté quand le code n'a pas changé.
+mails immédiats dans MailDev, absence de doublon, scan sauté quand le code n'a pas changé, connexion GitHub et tickets.
 
 ```bash
 ./e2e/generate-certs.sh

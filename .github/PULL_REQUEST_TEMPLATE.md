@@ -11,7 +11,7 @@
 
 ## Checklist
 
-- [ ] `npm run lint && npm run typecheck && npm test && npm run build` pass locally
+- [ ] `npm run format:check && npm run lint && npm run typecheck && npm test && npm run build` pass locally
 - [ ] Tests added or updated for new business rules
 - [ ] Every new UI text goes through `t('…')` and has its English translation
 - [ ] `CHANGELOG.md` updated under "Non publié" (user-visible changes)

@@ -39,7 +39,7 @@ Une minute et demie, de la connexion à la première alerte : ajout d'une connex
 ajout d'un serveur Linux, vulnérabilités d'un projet, puis le tableau de bord et l'alerte par e-mail.
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Démo de TrackCVE : connexion, ajout d'une connexion GitLab, suivi des projets, ajout d'un serveur, vulnérabilités, tableau de bord et alerte par e-mail" width="880">
+  <img src="docs/images/demo.gif" alt="Démo de TrackCVE : connexion, ajout d'une connexion GitLab, suivi des projets, ajout d'un serveur, vulnérabilités, tableau de bord et alerte par e-mail" width="760">
 </p>
 
 <sub>Enregistrée avec des données de démonstration (GitLab, projets et serveur fictifs), interface en anglais.</sub>
@@ -102,8 +102,11 @@ Ensuite, tout se fait dans l'interface : réglez le **Serveur mail**, ajoutez un
 choisissez les **Projets** à suivre, ou **ajoutez un serveur**.
 
 > [!TIP]
-> Le [`docker-compose.yml`](docker-compose.yml) du dépôt inclut aussi [MailDev](https://github.com/maildev/maildev) pour essayer les alertes
-> sans vrai serveur SMTP. En production, fixez une version (`mygreencode/trackcve:1.0.0`) et placez TrackCVE derrière un reverse proxy HTTPS.
+> L'image est aussi publiée sous `ghcr.io/mygreencodecompany/trackcve`. Pour essayer les alertes sans vrai serveur SMTP,
+> utilisez le [`docker-compose.yml`](docker-compose.yml) du dépôt, qui inclut [MailDev](https://github.com/maildev/maildev),
+> avec un `.env` tiré de [`.env.example`](.env.example) : voir le [guide d'installation](docs/installation.fr.md).
+> En production, fixez une version (`mygreencode/trackcve:0.1.0`) et placez TrackCVE derrière un reverse proxy HTTPS,
+> comme décrit dans le [guide d'installation](docs/installation.fr.md#9-mettre-en-production-sur-un-serveur-interne).
 
 ## ⚙️ Configuration
 
@@ -135,11 +138,11 @@ Le jeton a exactement les droits de votre compte. Outils : `get_dashboard`, `lis
 
 ## 📚 Documentation
 
-| Guide                                             | Contenu                                                                 |
-| ------------------------------------------------- | ----------------------------------------------------------------------- |
-| [Guide d'installation](docs/installation.md)      | Prérequis, accès réseau, HTTPS, sauvegardes, mises à jour, dépannage    |
-| [Fonctionnement détaillé](docs/fonctionnement.md) | Scans, correspondance, règles d'alerte, sécurité, architecture, limites |
-| [Journal des versions](CHANGELOG.md)              | Nouveautés de chaque version                                            |
+| Guide                                              | Contenu                                                                 |
+| -------------------------------------------------- | ----------------------------------------------------------------------- |
+| [Guide d'installation](docs/installation.fr.md)    | Prérequis, accès réseau, HTTPS, sauvegardes, mises à jour, dépannage    |
+| [Fonctionnement détaillé](docs/how-it-works.fr.md) | Scans, correspondance, règles d'alerte, sécurité, architecture, limites |
+| [Journal des versions](CHANGELOG.md)               | Nouveautés de chaque version                                            |
 
 ## 🔄 Mise à jour
 
@@ -151,13 +154,22 @@ Les migrations de la base s'appliquent automatiquement au démarrage.
 
 ## 🛠️ Développement
 
+Il faut Node.js 26, Docker, et [osv-scanner](https://github.com/google/osv-scanner/releases) 2.7 dans le `PATH`
+pour lancer des scans (sous Windows, utilisez WSL).
+
 ```bash
 npm install
 docker compose -f docker-compose.dev.yml up -d   # PostgreSQL + MailDev
+cat > .env <<EOF
+NODE_ENV=development
+DATABASE_URL=postgres://trackcve:trackcve@localhost:5432/trackcve
+APP_ENCRYPTION_KEY=$(openssl rand -base64 32)
+SMTP_HOST=localhost
+EOF
 npm run db:migrate && npm run dev                 # API sur :3000, interface sur http://localhost:5173
 ```
 
-`npm test`, `npm run lint` et `npm run typecheck` lancent les vérifications. Pour construire l'image depuis les sources :
+`npm test`, `npm run lint`, `npm run format:check` et `npm run typecheck` lancent les vérifications. Pour construire l'image depuis les sources :
 `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
 Un scénario de bout en bout avec un faux GitLab et un faux GitHub se trouve dans [`e2e/`](e2e).
 
@@ -165,7 +177,7 @@ Technologies : Node.js 26, TypeScript, Express 5, PostgreSQL, React 19, Material
 
 ## 🤝 Contribuer
 
-Les contributions sont les bienvenues : signalements de bugs, traductions, nouveaux écosystèmes. Lisez d'abord [CONTRIBUTING.md](CONTRIBUTING.md).
+Les contributions sont les bienvenues : signalements de bugs, traductions, nouveaux écosystèmes. Lisez d'abord [CONTRIBUTING.fr.md](CONTRIBUTING.fr.md).
 Pour signaler une faille de sécurité, suivez [SECURITY.md](SECURITY.md) plutôt que d'ouvrir un ticket public.
 
 ## 📄 Licence

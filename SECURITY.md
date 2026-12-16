@@ -36,4 +36,4 @@ notes if you wish.
 onglet **Security** du dépôt › **Report a vulnerability**, en indiquant la version concernée, les étapes
 pour reproduire et l'impact estimé. Réponse sous 7 jours. Seule la dernière version publiée reçoit des
 correctifs de sécurité. Les bonnes pratiques de déploiement ci-dessus s'appliquent ; elles sont détaillées
-dans le [guide d'installation](docs/installation.md).
+dans le [guide d'installation](docs/installation.fr.md).

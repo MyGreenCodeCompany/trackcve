@@ -1,301 +1,304 @@
-# Installer TrackCVE
+# Installing TrackCVE
 
-Ce guide part d'un serveur vide et va jusqu'à une instance en production derrière HTTPS.
-Comptez une demi-heure. Pour un simple essai sur votre poste, les étapes 1 à 5 suffisent.
+English · [Français](installation.fr.md)
 
-## Sommaire
+This guide starts from an empty server and ends with a production instance behind HTTPS.
+Allow about half an hour. For a quick try on your own machine, steps 1 to 5 are enough.
 
-1. [Prérequis](#1-prérequis)
-2. [Récupérer TrackCVE](#2-récupérer-trackcve)
-3. [Configurer le fichier `.env`](#3-configurer-le-fichier-env)
-4. [Lancer avec Docker Compose](#4-lancer-avec-docker-compose)
-5. [Première connexion (compte administrateur par défaut)](#5-première-connexion-compte-administrateur-par-défaut)
-6. [Configurer le serveur mail](#6-configurer-le-serveur-mail)
-7. [Connecter GitLab ou GitHub et choisir les projets](#7-connecter-gitlab-ou-github-et-choisir-les-projets)
-8. [Ajouter des utilisateurs](#8-ajouter-des-utilisateurs)
-   - [8 bis. Surveiller les paquets de vos serveurs](#8-bis-surveiller-les-paquets-de-vos-serveurs)
-   - [8 ter. Piloter TrackCVE avec un assistant IA (MCP)](#8-ter-piloter-trackcve-avec-un-assistant-ia-mcp)
-9. [Mettre en production sur un serveur interne](#9-mettre-en-production-sur-un-serveur-interne)
-10. [Sauvegarder et restaurer](#10-sauvegarder-et-restaurer)
-11. [Mettre à jour](#11-mettre-à-jour)
-12. [Dépannage](#12-dépannage)
+## Contents
+
+1. [Requirements](#1-requirements)
+2. [Get TrackCVE](#2-get-trackcve)
+3. [Fill in the `.env` file](#3-fill-in-the-env-file)
+4. [Start with Docker Compose](#4-start-with-docker-compose)
+5. [First sign-in (default admin account)](#5-first-sign-in-default-admin-account)
+6. [Set up the mail server](#6-set-up-the-mail-server)
+7. [Connect GitLab or GitHub and pick projects](#7-connect-gitlab-or-github-and-pick-projects)
+8. [Add users](#8-add-users)
+   - [8b. Monitor your servers' packages](#8b-monitor-your-servers-packages)
+   - [8c. Drive TrackCVE from an AI assistant (MCP)](#8c-drive-trackcve-from-an-ai-assistant-mcp)
+9. [Run in production on an internal server](#9-run-in-production-on-an-internal-server)
+10. [Back up and restore](#10-back-up-and-restore)
+11. [Upgrade](#11-upgrade)
+12. [Troubleshooting](#12-troubleshooting)
 
 ---
 
-## 1. Prérequis
+## 1. Requirements
 
-| Élément          | Minimum conseillé                                                                |
-| ---------------- | -------------------------------------------------------------------------------- |
-| Système          | Linux (Debian, Ubuntu, RHEL…), macOS ou Windows avec Docker Desktop              |
-| Docker           | Docker Engine 24+ avec le plugin **Compose v2** (commande `docker compose`)      |
-| Mémoire / disque | 2 Go de RAM, 10 Go libres (la base, plus les images Docker analysées en transit) |
-| GitLab / GitHub  | gitlab.com, github.com ou votre instance, et un compte qui peut créer un jeton   |
-| Serveur mail     | Un serveur SMTP pour les alertes (facultatif pour un essai : MailDev est fourni) |
+| Item            | Recommended minimum                                                                 |
+| --------------- | ----------------------------------------------------------------------------------- |
+| OS              | Linux (Debian, Ubuntu, RHEL…), macOS, or Windows with Docker Desktop                |
+| Docker          | Docker Engine 24+ with the **Compose v2** plugin (`docker compose` command)         |
+| Memory / disk   | 2 GB RAM, 10 GB free (the database, plus Docker images downloaded for analysis)     |
+| GitLab / GitHub | gitlab.com, github.com or your own instance, and an account that can create a token |
+| Mail server     | An SMTP server for alerts (optional for a trial: MailDev is included)               |
 
-Vérifiez Docker :
+Check Docker:
 
 ```bash
 docker --version
 docker compose version
 ```
 
-**Accès réseau sortant.** Le serveur doit joindre votre GitLab ou GitHub et ces services publics (HTTPS, port 443) :
+**Outbound network access.** The server must reach your GitLab or GitHub and these public services (HTTPS, port 443):
 
-| Adresse                                                                   | Pourquoi                                       |
-| ------------------------------------------------------------------------- | ---------------------------------------------- |
-| `api.osv.dev`                                                             | Base des vulnérabilités (obligatoire)          |
-| `api.first.org`, `www.cisa.gov`                                           | Priorisation EPSS et catalogue KEV             |
-| `api.deps.dev`, `repo.packagist.org`, `endoflife.date`                    | Paquets abandonnés, runtimes en fin de support |
-| `registry-1.docker.io`, `auth.docker.io` (et les registres de vos images) | Images de base des Dockerfile                  |
+| Address                                                                      | Why                                      |
+| ---------------------------------------------------------------------------- | ---------------------------------------- |
+| `api.osv.dev`                                                                | Vulnerability database (required)        |
+| `api.first.org`, `www.cisa.gov`                                              | EPSS prioritisation and KEV catalog      |
+| `api.deps.dev`, `repo.packagist.org`, `endoflife.date`                       | Abandoned packages, end-of-life runtimes |
+| `registry-1.docker.io`, `auth.docker.io` (and the registries of your images) | Base images of Dockerfiles               |
 
-Seuls des identifiants CVE et des noms de paquets publics sont envoyés à ces services, jamais le nom de vos projets.
-Si une source n'est pas joignable, TrackCVE continue sans elle (sauf OSV.dev). Chaque URL peut être remplacée
-par un miroir interne dans `.env`.
+Only CVE identifiers and public package names are sent to these services, never the names of your projects.
+If a source is unreachable, TrackCVE carries on without it (except OSV.dev). Each URL can be replaced
+by an internal mirror in `.env`.
 
-## 2. Récupérer TrackCVE
+## 2. Get TrackCVE
 
-Avec git :
+With git:
 
 ```bash
 git clone https://github.com/MyGreenCodeCompany/trackcve.git
 cd trackcve
 ```
 
-Sans git, il suffit de copier `docker-compose.yml` et `.env.example` dans un dossier : l'image Docker est
-publiée, Node.js n'a pas besoin d'être installé sur le serveur (le [README](../README.fr.md#-démarrage-rapide)
-donne aussi un `docker-compose.yml` minimal).
+Without git, copying `docker-compose.yml` and `.env.example` into a folder is enough: the Docker image is
+published, and Node.js does not need to be installed on the server (the [README](../README.md#-quick-start)
+also gives a minimal `docker-compose.yml`).
 
-## 3. Configurer le fichier `.env`
+## 3. Fill in the `.env` file
 
 ```bash
 cp .env.example .env
 ```
 
-Puis ouvrez `.env` et renseignez **trois choses** :
+Then open `.env` and set **three things**:
 
-**a. La clé de chiffrement.** Elle chiffre en base les jetons GitLab, le mot de passe SMTP et les webhooks.
+**a. The encryption key.** It encrypts the GitLab/GitHub tokens, the SMTP password and the webhooks stored in the database.
 
 ```bash
 openssl rand -base64 32
 ```
 
-Collez le résultat après `APP_ENCRYPTION_KEY=`.
+Paste the result after `APP_ENCRYPTION_KEY=`.
 
-> ⚠️ Sauvegardez cette clé hors du serveur (gestionnaire de mots de passe). Sans elle, les secrets enregistrés
-> ne peuvent plus être déchiffrés et il faut ressaisir jetons et mot de passe SMTP.
+> ⚠️ Keep a copy of this key outside the server (password manager). Without it, stored secrets
+> can no longer be decrypted and you have to enter the tokens and SMTP password again.
 
-**b. Le mot de passe de la base.** Choisissez-en un sans caractère spécial, pour ne pas avoir à l'encoder dans l'URL :
+**b. The database password.** Pick one without special characters, so it does not need URL encoding:
 
 ```bash
 openssl rand -hex 24
 ```
 
-Mettez-le **aux deux endroits** : `POSTGRES_PASSWORD` et dans `DATABASE_URL`.
+Put it **in both places**: `POSTGRES_PASSWORD` and inside `DATABASE_URL`.
 
 ```ini
 POSTGRES_PASSWORD=3f9c...e1
 DATABASE_URL=postgres://trackcve:3f9c...e1@db:5432/trackcve
 ```
 
-**c. Les ports**, si 3000 (application) ou 1080 (MailDev) sont déjà pris sur la machine :
+**c. The ports**, if 3000 (application) or 1080 (MailDev) are already taken on the machine:
 
 ```ini
 APP_PORT=8080
 MAILDEV_PORT=8025
 ```
 
-Le reste peut garder ses valeurs par défaut. La liste complète des variables est dans le
-[README](../README.fr.md#%EF%B8%8F-configuration) et dans [`.env.example`](../.env.example). Ne mettez jamais `.env` dans git.
+Everything else can keep its default value. The full list of variables is in the
+[README](../README.md#%EF%B8%8F-configuration) and in [`.env.example`](../.env.example). Never commit `.env` to git.
 
-## 4. Lancer avec Docker Compose
+## 4. Start with Docker Compose
 
 ```bash
 docker compose up -d
 ```
 
-Docker télécharge l'image publiée `mygreencode/trackcve` (rien à compiler). Pour construire l'image depuis
-les sources à la place : `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`. Docker démarre trois conteneurs :
+Docker pulls the published `mygreencode/trackcve` image (nothing to compile). It is also published as
+`ghcr.io/mygreencodecompany/trackcve`. To build the image from source instead:
+`docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`. Docker starts three containers:
 
-| Conteneur | Rôle                                                                                          |
-| --------- | --------------------------------------------------------------------------------------------- |
-| `app`     | TrackCVE (interface, API, tâches de fond)                                                     |
-| `db`      | PostgreSQL ; ses données sont dans le volume `trackcve_db-data`, jamais exposé hors de Docker |
-| `maildev` | Faux serveur mail pour les essais : les mails s'affichent sur <http://localhost:1080>         |
+| Container | Role                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------- |
+| `app`     | TrackCVE (interface, API, background jobs)                                                |
+| `db`      | PostgreSQL; its data lives in the `trackcve_db-data` volume, never exposed outside Docker |
+| `maildev` | Fake mail server for trials: emails show up at <http://localhost:1080>                    |
 
-MailDev n'a pas de mot de passe : il n'écoute que sur la machine qui fait tourner Docker. Si Docker tourne sur un
-autre serveur, ouvrez un tunnel SSH depuis votre poste (`ssh -L 1080:localhost:1080 votre-serveur`), puis
+MailDev has no password: it only listens on the machine running Docker. If Docker runs on another
+server, open an SSH tunnel from your computer (`ssh -L 1080:localhost:1080 your-server`), then go to
 <http://localhost:1080>.
 
-Vérifiez que tout tourne :
+Check that everything is running:
 
 ```bash
-docker compose ps                         # app doit être « healthy »
-curl http://localhost:3000/api/v1/health  # répond {"status":"ok"}
-docker compose logs -f app                # journaux (Ctrl+C pour quitter)
+docker compose ps                         # app must be "healthy"
+curl http://localhost:3000/api/v1/health  # returns {"status":"ok"}
+docker compose logs -f app                # logs (Ctrl+C to quit)
 ```
 
-Les migrations de la base sont appliquées automatiquement à chaque démarrage.
+Database migrations are applied automatically at every start.
 
-## 5. Première connexion (compte administrateur par défaut)
+## 5. First sign-in (default admin account)
 
-Au tout premier démarrage (base vide), TrackCVE crée un compte **admin** :
+On the very first start (empty database), TrackCVE creates an **admin** account:
 
-| Adresse                | Mot de passe |
-| ---------------------- | ------------ |
-| `admin@trackcve.local` | `changeme`   |
+| Email                  | Password   |
+| ---------------------- | ---------- |
+| `admin@trackcve.local` | `changeme` |
 
-Ouvrez <http://localhost:3000> (ou le port choisi) et connectez-vous avec ces identifiants. TrackCVE demande
-aussitôt de **choisir votre adresse e-mail et un mot de passe** de 12 caractères au moins : rien n'est accessible
-avant. Les alertes partent ensuite à votre adresse (modifiable dans « Alertes »).
+Open <http://localhost:3000> (or the port you chose) and sign in with these credentials. TrackCVE immediately
+asks you to **choose your email address and a password** of at least 12 characters: nothing is available
+before that. Alerts then go to your address (you can change it in "Alerts").
 
-Pour d'autres valeurs initiales, renseignez `ADMIN_EMAIL` et `ADMIN_PASSWORD` dans `.env` **avant** le premier
-démarrage (elles ne servent plus une fois un compte créé). Ne laissez pas une instance neuve exposée sur Internet
-avant cette première connexion.
+For other initial values, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` **before** the first start
+(they are ignored once an account exists). Do not leave a fresh instance exposed to the Internet
+before this first sign-in.
 
-> Conseil : créez plus tard un second compte admin (étape 8). Si un admin oublie son mot de passe,
-> un autre admin peut le réinitialiser.
+> Tip: create a second admin account later (step 8). If an admin forgets their password,
+> another admin can reset it.
 
-## 6. Configurer le serveur mail
+## 6. Set up the mail server
 
-Menu **Serveur mail** (visible des admins seulement ; le réglage vaut pour tout le monde) :
+**Mail server** menu (admins only; the setting applies to everyone):
 
-1. hôte, port et chiffrement de votre SMTP (STARTTLS sur 587, ou TLS sur 465) ;
-2. identifiant et mot de passe si besoin ;
-3. adresse d'expéditeur (ex. `trackcve@votre-domaine.fr`) ;
-4. **Envoyer un mail de test**.
+1. host, port and encryption of your SMTP server (STARTTLS on 587, or TLS on 465);
+2. username and password if needed;
+3. sender address (e.g. `trackcve@your-domain.com`);
+4. **Send a test email**.
 
-Tant que ce n'est pas fait, les mails arrivent dans MailDev (<http://localhost:1080>), pratique pour essayer.
+Until this is done, emails go to MailDev (<http://localhost:1080>), which is handy for a trial.
 
-Dans **Alertes**, chacun règle ensuite ses seuils, l'heure du récap quotidien, le jour du bilan mensuel et,
-s'il le souhaite, Slack ou Teams (voir le [README](../README.md#slack-et-microsoft-teams)).
+In **Alerts**, each user then sets their thresholds, the time of the daily digest, the day of the monthly report
+and, if they want, Slack or Teams (see [Slack and Microsoft Teams](how-it-works.md#slack-and-microsoft-teams)).
 
-## 7. Connecter GitLab ou GitHub et choisir les projets
+## 7. Connect GitLab or GitHub and pick projects
 
-**a. Créez un jeton dans GitLab** : _Preferences > Access tokens_ (ou un _Group / Project Access Token_) avec :
+**a. Create a token in GitLab**: _Preferences > Access tokens_ (or a _Group / Project Access Token_) with:
 
-- le scope **`read_api`** (lecture seule, suffit pour surveiller) ;
-- en plus, **`read_registry`** pour analyser les images du registre GitLab de vos projets ;
-- ou **`api`** à la place, seulement si vous voulez créer des tickets GitLab depuis TrackCVE
-  (ce scope donne aussi des droits d'écriture : réservez-le à un compte de service limité au rôle _Reporter_) ;
-- une **date d'expiration**. TrackCVE vous prévient par mail 14 jours avant.
+- the **`read_api`** scope (read-only, enough for monitoring);
+- additionally **`read_registry`** to analyse the images in your projects' GitLab registry;
+- or **`api`** instead, only if you want to create GitLab issues from TrackCVE
+  (this scope also grants write access: keep it for a service account limited to the _Reporter_ role);
+- an **expiry date**. TrackCVE warns you by email 14 days before.
 
-**b. Dans TrackCVE**, menu **Connexions > Ajouter une connexion**, choisissez **GitLab** :
+**b. In TrackCVE**, menu **Connections > Add a connection**, choose **GitLab**:
 
-- l'URL de votre instance (`https://gitlab.votre-domaine.fr`) ou `https://gitlab.com` ;
-- le jeton (il est chiffré, et jamais réaffiché) ;
-- si votre GitLab utilise un certificat émis par une **autorité interne**, collez le certificat de cette autorité
-  (fichier PEM, `-----BEGIN CERTIFICATE-----…`) dans « Certificat interne ».
+- the URL of your instance (`https://gitlab.your-domain.com`) or `https://gitlab.com`;
+- the token (it is encrypted and never shown again);
+- if your GitLab uses a certificate issued by an **internal authority**, paste that authority's certificate
+  (PEM file, `-----BEGIN CERTIFICATE-----…`) into "Internal certificate".
 
-**Pour GitHub**, choisissez **GitHub** dans le même formulaire. Jeton recommandé : _Settings > Developer settings >
-Fine-grained tokens_, avec les dépôts voulus, **Contents** et **Metadata** en lecture (et **Issues** en écriture
-seulement pour créer des tickets), et une date d'expiration. URL : `https://github.com`, ou celle de votre
+**For GitHub**, choose **GitHub** in the same form. Recommended token: _Settings > Developer settings >
+Fine-grained tokens_, with the repositories you want, **Contents** and **Metadata** read-only (and **Issues** read and write
+only to create issues), and an expiry date. URL: `https://github.com`, or that of your
 GitHub Enterprise Server.
 
-Chaque connexion porte le logo de sa forge dans la liste.
+Each connection shows its forge's logo in the list.
 
-**Tester** vérifie le jeton, ses droits et sa date d'expiration. TrackCVE découvre ensuite les dépôts accessibles.
+**Test** checks the token, its permissions and its expiry date. TrackCVE then discovers the accessible repositories.
 
-**c. Menu Projets** : cochez les dépôts à surveiller, puis **Suivre**. Le premier scan part tout de suite ;
-ensuite TrackCVE rescanne chaque nuit les dépôts dont le code a changé, et revérifie l'inventaire toutes les 6 heures.
+**c. Projects menu**: tick the repositories to monitor, then **Track**. The first scan starts right away;
+after that TrackCVE rescans every night the repositories whose code changed, and rechecks the inventory every 6 hours.
 
-Chaque utilisateur ajoute **ses propres** connexions avec **son propre** jeton : il ne voit que les dépôts
-auxquels ce jeton donne accès.
+Each user adds **their own** connections with **their own** token: they only see the repositories
+that token can access.
 
-## 8. Ajouter des utilisateurs
+## 8. Add users
 
-Menu **Utilisateurs** (admins) > **Ajouter un utilisateur** : adresse et rôle.
+**Users** menu (admins) > **Add a user**: email address and role.
 
-- TrackCVE affiche un **mot de passe temporaire**, une seule fois. Transmettez-le par un canal sûr.
-- À sa première connexion, la personne choisit son propre mot de passe.
-- Un admin peut ensuite bloquer un compte, réinitialiser son mot de passe ou changer son rôle.
+- TrackCVE shows a **temporary password**, once. Pass it on through a safe channel.
+- On first sign-in, the person chooses their own password.
+- An admin can later block an account, reset its password or change its role.
 
-| Rôle        | Peut                                                                                       |
-| ----------- | ------------------------------------------------------------------------------------------ |
-| Utilisateur | Gérer ses connexions GitLab, ses projets, ses alertes ; voir les projets partagés avec lui |
-| Admin       | Tout cela, plus le serveur mail et les comptes                                             |
+| Role  | Can                                                                                            |
+| ----- | ---------------------------------------------------------------------------------------------- |
+| User  | Manage their GitLab/GitHub connections, projects and alerts; see the projects shared with them |
+| Admin | All of that, plus the mail server and the accounts                                             |
 
-Pour partager un projet : page du projet > **Partager** > adresse d'un utilisateur existant. L'invité consulte
-le projet, reçoit ses alertes et peut relancer un scan, sans rien pouvoir modifier.
+To share a project: project page > **Share** > address of an existing user. The guest can view
+the project, receives its alerts and can start a scan, but cannot change anything.
 
-## 8 bis. Surveiller les paquets de vos serveurs
+## 8b. Monitor your servers' packages
 
-TrackCVE peut aussi contrôler les **paquets système** de vos serveurs (openssl, nginx, glibc…) :
-Debian, Ubuntu, RHEL, Rocky Linux, AlmaLinux et Alpine.
+TrackCVE can also check the **system packages** of your servers (openssl, nginx, glibc…):
+Debian, Ubuntu, RHEL, Rocky Linux, AlmaLinux and Alpine.
 
-1. Menu **Serveurs > Ajouter un serveur**, donnez-lui un nom.
-2. TrackCVE affiche **une commande** ; collez-la dans un terminal du serveur :
+1. Menu **Servers > Add a server**, give it a name.
+2. TrackCVE shows **a command**; paste it into a terminal on the server:
 
    ```bash
-   curl -fsSL https://trackcve.votre-domaine.fr/api/v1/agent/install.sh | sudo TRACKCVE_TOKEN=tcv_… sh
+   curl -fsSL https://trackcve.your-domain.com/api/v1/agent/install.sh | sudo TRACKCVE_TOKEN=tcv_… sh
    ```
 
-3. Le premier inventaire arrive tout de suite (la fenêtre l'indique), puis un envoi par jour.
+3. The first inventory arrives right away (the window says so), then one report a day.
 
-Ce que fait la commande : elle crée l'utilisateur système `trackcve` (sans mot de passe ni shell), enregistre
-le jeton du serveur (`/etc/trackcve/token`, lisible par root et `trackcve` seulement), installe un petit script
-shell (`/usr/local/bin/trackcve-agent`) et programme un envoi quotidien (timer systemd, sinon cron).
-Rien d'autre n'est installé : il faut seulement `sh`, `curl` ou `wget`.
+What the command does: it creates the `trackcve` system user (no password, no shell), stores
+the server's token (`/etc/trackcve/token`, readable by root and `trackcve` only), installs a small shell
+script (`/usr/local/bin/trackcve-agent`) and schedules a daily report (systemd timer, or cron).
+Nothing else is installed: it only needs `sh` and `curl` or `wget`.
 
-- **Sans root** : seule l'installation demande `sudo`. L'envoi quotidien tourne sous l'utilisateur `trackcve`,
-  car lire la liste des paquets ne demande aucun droit particulier. Une installation faite avant cette version
-  (envoi en root) passe à l'utilisateur `trackcve` en relançant simplement
-  `curl -fsSL https://trackcve.votre-domaine.fr/api/v1/agent/install.sh | sudo sh` : le jeton déjà enregistré est gardé.
+- **Without root**: only the installation needs `sudo`. The daily report runs as the `trackcve` user,
+  because reading the package list needs no special rights. Running
+  `curl -fsSL https://trackcve.your-domain.com/api/v1/agent/install.sh | sudo sh` again updates the agent and keeps its token.
+- **Security**: the server sends its package list; TrackCVE has **no access** to the server.
+  The token can only send this server's inventory. If in doubt, "New token" invalidates the old one.
+- **Network**: the server must reach TrackCVE at the address shown in the command (set `APP_PUBLIC_URL`).
+  If TrackCVE uses an internal certificate, the server must trust it.
+- **Manual report**: `sudo -u trackcve trackcve-agent`. **Uninstall**: `sudo trackcve-agent --uninstall`
+  (also removes the `trackcve` user), then "Delete" in TrackCVE.
+- A server that has sent nothing for 2 days is flagged in the list.
 
-- **Sécurité** : c'est le serveur qui envoie sa liste de paquets ; TrackCVE n'a **aucun accès** au serveur.
-  Le jeton ne permet que d'envoyer l'inventaire de ce serveur. En cas de doute, « Nouveau jeton » invalide l'ancien.
-- **Réseau** : le serveur doit joindre TrackCVE à l'adresse affichée dans la commande (réglez `APP_PUBLIC_URL`).
-  Si TrackCVE utilise un certificat interne, ce certificat doit être reconnu par le serveur.
-- **Envoi manuel** : `sudo -u trackcve trackcve-agent`. **Désinstallation** : `sudo trackcve-agent --uninstall`
-  (retire aussi l'utilisateur `trackcve`), puis « Supprimer » dans TrackCVE.
-- Un serveur qui n'a rien envoyé depuis 2 jours est signalé dans la liste.
+The server then has the same screens as a project: vulnerabilities, score, alerts, sharing, SBOM, and the
+**operating system's end of life** (e.g. "Debian 11: no more fixes").
 
-Le serveur a ensuite les mêmes écrans qu'un projet : vulnérabilités, note, alertes, partage, SBOM, et la
-**fin de support du système** (ex. « Debian 11 : plus de correctifs »).
+## 8c. Drive TrackCVE from an AI assistant (MCP)
 
-## 8 ter. Piloter TrackCVE avec un assistant IA (MCP)
+Each user can connect an assistant (Claude Desktop, Claude Code, or any MCP client) to TrackCVE:
+**My account > AI assistant (MCP) > Create a token**, then copy the command or configuration shown.
+The address is `https://trackcve.your-domain.com/api/v1/mcp`; the token goes in the
+`Authorization: Bearer tcv_pat_…` header. It has the same rights as the account and can be deleted in one click.
 
-Chaque utilisateur peut brancher un assistant (Claude Desktop, Claude Code, ou tout client MCP) sur TrackCVE :
-**Mon compte > Assistant IA (MCP) > Créer un jeton**, puis copier la commande ou la configuration affichée.
-L'adresse est `https://trackcve.votre-domaine.fr/api/v1/mcp` ; le jeton s'envoie dans l'en-tête
-`Authorization: Bearer tcv_pat_…`. Il a les mêmes droits que le compte, et se supprime d'un clic.
+## 9. Run in production on an internal server
 
-## 9. Mettre en production sur un serveur interne
-
-**a. Écouter seulement en local.** L'application ne doit être joignable qu'à travers le reverse proxy :
+**a. Listen locally only.** The application must only be reachable through the reverse proxy:
 
 ```ini
 # .env
 APP_PORT=127.0.0.1:3000
 TRUST_PROXY=true
-APP_PUBLIC_URL=https://trackcve.votre-domaine.fr
+APP_PUBLIC_URL=https://trackcve.your-domain.com
 ```
 
-`TRUST_PROXY=true` active les cookies `Secure` et la vraie adresse IP du client (limite des tentatives de connexion).
-`APP_PUBLIC_URL` sert aux liens dans les mails et les messages Slack / Teams.
+`TRUST_PROXY=true` enables `Secure` cookies and the real client IP address (sign-in attempt limit).
+`APP_PUBLIC_URL` is used for links in emails and Slack / Teams messages.
 
-**b. Ne lancez pas MailDev** une fois un vrai SMTP configuré :
+**b. Remove MailDev** once a real SMTP server is set up: delete (or comment out) the `maildev:` block in
+`docker-compose.yml`, then:
 
 ```bash
-docker compose up -d app db
-docker compose rm -sf maildev
+docker compose up -d --remove-orphans
 ```
 
-**c. Placez un reverse proxy HTTPS devant.** Exemple avec **Caddy** (certificat automatique, ou le vôtre) :
+Otherwise every `docker compose up -d` (during an upgrade, for example) would start it again.
+
+**c. Put an HTTPS reverse proxy in front.** Example with **Caddy** (automatic certificate, or your own):
 
 ```caddy
-trackcve.votre-domaine.fr {
-    # Certificat interne : décommentez et indiquez vos fichiers.
+trackcve.your-domain.com {
+    # Internal certificate: uncomment and point to your files.
     # tls /etc/ssl/trackcve.crt /etc/ssl/trackcve.key
     reverse_proxy 127.0.0.1:3000
 }
 ```
 
-Ou avec **nginx** :
+Or with **nginx**:
 
 ```nginx
 server {
     listen 443 ssl;
-    server_name trackcve.votre-domaine.fr;
+    server_name trackcve.your-domain.com;
     ssl_certificate     /etc/ssl/trackcve.crt;
     ssl_certificate_key /etc/ssl/trackcve.key;
 
@@ -308,56 +311,60 @@ server {
 }
 ```
 
-Puis relancez l'application pour prendre en compte `.env` : `docker compose up -d app`.
+Then restart the application so it reads `.env` again: `docker compose up -d app`.
 
-**d. Redémarrage automatique.** Les conteneurs ont `restart: unless-stopped` : ils repartent après un
-redémarrage du serveur, pourvu que le service Docker soit activé (`sudo systemctl enable docker`).
+**d. Automatic restart.** The containers have `restart: unless-stopped`: they come back after a
+server reboot, as long as the Docker service is enabled (`sudo systemctl enable docker`).
 
-**e. Proxy sortant.** Si le serveur sort par un proxy d'entreprise, ajoutez dans `.env`
-`HTTPS_PROXY=http://proxy:3128`, `NO_PROXY=db,maildev,localhost` et `NODE_USE_ENV_PROXY=1`
-(osv-scanner suit `HTTPS_PROXY` de lui-même). Ce cas n'a pas encore été testé avec TrackCVE.
+**e. Outbound proxy.** If the server goes out through a corporate proxy, add to `.env`
+`HTTPS_PROXY=http://proxy:3128`, `NO_PROXY=db,maildev,localhost` and `NODE_USE_ENV_PROXY=1`
+(osv-scanner follows `HTTPS_PROXY` on its own). This setup has not been officially tested yet: feedback is welcome.
 
-## 10. Sauvegarder et restaurer
+## 10. Back up and restore
 
-À sauvegarder : **la base** et **le fichier `.env`** (dont `APP_ENCRYPTION_KEY`).
+Back up: **the database** and **the `.env` file** (including `APP_ENCRYPTION_KEY`).
 
 ```bash
-# Sauvegarde (à planifier, par exemple chaque nuit avec cron)
+# Backup (schedule it, for example every night with cron)
 docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > trackcve-$(date +%F).dump
 
-# Restauration dans une instance arrêtée côté app
+# Restore, with the app stopped
 docker compose stop app
 docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < trackcve-2026-12-12.dump
 docker compose start app
 ```
 
-## 11. Mettre à jour
+## 11. Upgrade
 
 ```bash
-# 1. Sauvegardez d'abord (étape 10)
-# 2. Téléchargez les nouvelles images (TrackCVE et correctifs de PostgreSQL 19) et relancez
+# 1. Back up first (step 10)
+# 2. Pull the new images (TrackCVE and PostgreSQL 19 fixes) and restart
 docker compose pull
 docker compose up -d
-# (installation construite depuis les sources : git pull, puis
+# (installation built from source: git pull, then
 #  docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build app)
 ```
 
-Les migrations s'appliquent au démarrage. Lisez le [CHANGELOG](../CHANGELOG.md) avant une mise à jour :
-par exemple, en passant à la gestion des utilisateurs, le compte existant devient admin et garde ses données.
+Migrations are applied at startup. Read the [CHANGELOG](../CHANGELOG.md) before upgrading.
 
-## 12. Dépannage
+`docker compose pull` only brings PostgreSQL 19 fixes, never a new major version. To move to
+PostgreSQL 20 one day: back up (step 10), change the `postgres:` tag in `docker-compose.yml`,
+use a new empty volume, then restore the backup.
 
-| Symptôme                                                                          | Cause probable et solution                                                                                                        |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `docker compose up` : « port is already allocated »                               | Le port est pris : changez `APP_PORT` ou `MAILDEV_PORT` dans `.env`.                                                              |
-| `app` redémarre en boucle, journal « APP_ENCRYPTION_KEY doit contenir 32 octets » | Clé absente ou mal copiée : régénérez-la (`openssl rand -base64 32`).                                                             |
-| Journal « password authentication failed »                                        | Mot de passe différent entre `POSTGRES_PASSWORD` et `DATABASE_URL`. Si la base a déjà été créée avec l'ancien, remettez l'ancien. |
-| Connexion GitLab : « certificat non reconnu »                                     | Collez le certificat de l'autorité interne (PEM) dans la connexion.                                                               |
-| Connexion GitLab : « jeton refusé »                                               | Jeton expiré, révoqué ou mal copié ; vérifiez aussi qu'il a le scope `read_api`.                                                  |
-| Aucun mail reçu                                                                   | Écran Serveur mail > « Envoyer un mail de test », puis lisez le message d'erreur. En essai, regardez MailDev.                     |
-| « Trop de tentatives, réessayez plus tard »                                       | 10 échecs de connexion en 15 minutes depuis la même adresse : attendez 15 minutes.                                                |
-| Scan : « image non analysée » (Docker Hub)                                        | Limite de téléchargements anonymes de Docker Hub : l'image sera réessayée au scan suivant.                                        |
-| Images du registre GitLab non analysées                                           | Ajoutez le scope `read_registry` au jeton de la connexion.                                                                        |
+## 12. Troubleshooting
 
-Les journaux détaillés : `docker compose logs app`. Pour plus de détails, passez `LOG_LEVEL=debug` dans `.env`
-puis `docker compose up -d app`.
+| Symptom                                                                | Likely cause and fix                                                                                                       |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `docker compose up`: "env file .env not found"                         | Create the file: `cp .env.example .env`, then step 3.                                                                      |
+| `docker compose up`: "port is already allocated"                       | The port is taken: change `APP_PORT` or `MAILDEV_PORT` in `.env`.                                                          |
+| `app` keeps restarting, log says `APP_ENCRYPTION_KEY` must be 32 bytes | Key missing or badly copied: generate it again (`openssl rand -base64 32`).                                                |
+| Log says "password authentication failed"                              | `POSTGRES_PASSWORD` and `DATABASE_URL` differ. If the database was already created with the old one, put the old one back. |
+| GitLab connection: "certificate not recognised"                        | Paste the internal authority's certificate (PEM) into the connection.                                                      |
+| GitLab connection: "token rejected"                                    | Token expired, revoked or badly copied; also check it has the `read_api` scope.                                            |
+| No email received                                                      | Mail server screen > "Send a test email", then read the error message. During a trial, look in MailDev.                    |
+| "Too many attempts, try again later"                                   | 10 failed sign-ins in 15 minutes from the same address: wait 15 minutes.                                                   |
+| Scan: "image not analysed" (Docker Hub)                                | Docker Hub's anonymous pull limit: the image will be retried at the next scan.                                             |
+| GitLab registry images not analysed                                    | Add the `read_registry` scope to the connection's token.                                                                   |
+
+Detailed logs: `docker compose logs app`. For more detail, set `LOG_LEVEL=debug` in `.env`
+then run `docker compose up -d app`.

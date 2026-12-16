@@ -39,7 +39,7 @@ A minute and a half, from sign-in to the first alert: add a GitLab connection, t
 add a Linux server, read a project's vulnerabilities, then the dashboard and the email alert.
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="TrackCVE demo: sign in, add a GitLab connection, track projects, add a server, browse vulnerabilities, dashboard and email alert" width="880">
+  <img src="docs/images/demo.gif" alt="TrackCVE demo: sign in, add a GitLab connection, track projects, add a server, browse vulnerabilities, dashboard and email alert" width="760">
 </p>
 
 <sub>Recorded with demo data (fictitious GitLab, projects and server).</sub>
@@ -102,8 +102,11 @@ Next steps, all in the interface: set up the **Mail server**, add a **Connection
 pick the **Projects** to track, or **add a server**.
 
 > [!TIP]
-> The repository's [`docker-compose.yml`](docker-compose.yml) also ships [MailDev](https://github.com/maildev/maildev) to try alerts
-> without a real SMTP server. Pin a version (`mygreencode/trackcve:1.0.0`) in production and put TrackCVE behind an HTTPS reverse proxy.
+> The image is also published as `ghcr.io/mygreencodecompany/trackcve`. To try alerts without a real SMTP server,
+> use the repository's [`docker-compose.yml`](docker-compose.yml), which ships [MailDev](https://github.com/maildev/maildev),
+> with a `.env` made from [`.env.example`](.env.example): see the [installation guide](docs/installation.md).
+> In production, pin a version (`mygreencode/trackcve:0.1.0`) and put TrackCVE behind an HTTPS reverse proxy,
+> as described in the [installation guide](docs/installation.md#9-run-in-production-on-an-internal-server).
 
 ## ⚙️ Configuration
 
@@ -135,11 +138,11 @@ The token has exactly the rights of your account. Tools: `get_dashboard`, `list_
 
 ## 📚 Documentation
 
-| Guide                                           | Content                                                                 |
-| ----------------------------------------------- | ----------------------------------------------------------------------- |
-| [Installation guide](docs/installation.md) (FR) | Requirements, network access, HTTPS, backups, upgrades, troubleshooting |
-| [How it works](docs/fonctionnement.md) (FR)     | Scans, matching, alert rules, security model, architecture, limits      |
-| [Changelog](CHANGELOG.md)                       | Release notes                                                           |
+| Guide                                      | Content                                                                 |
+| ------------------------------------------ | ----------------------------------------------------------------------- |
+| [Installation guide](docs/installation.md) | Requirements, network access, HTTPS, backups, upgrades, troubleshooting |
+| [How it works](docs/how-it-works.md)       | Scans, matching, alert rules, security model, architecture, limits      |
+| [Changelog](CHANGELOG.md)                  | Release notes                                                           |
 
 ## 🔄 Upgrading
 
@@ -151,17 +154,27 @@ Database migrations run automatically on startup.
 
 ## 🛠️ Development
 
+You need Node.js 26, Docker, and [osv-scanner](https://github.com/google/osv-scanner/releases) 2.7 in your `PATH`
+to run scans (on Windows, use WSL).
+
 ```bash
 npm install
 docker compose -f docker-compose.dev.yml up -d   # PostgreSQL + MailDev
+cat > .env <<EOF
+NODE_ENV=development
+DATABASE_URL=postgres://trackcve:trackcve@localhost:5432/trackcve
+APP_ENCRYPTION_KEY=$(openssl rand -base64 32)
+SMTP_HOST=localhost
+EOF
 npm run db:migrate && npm run dev                 # API on :3000, UI on http://localhost:5173
 ```
 
-`npm test`, `npm run lint` and `npm run typecheck` run the checks. Build the image from source with
+`npm test`, `npm run lint`, `npm run format:check` and `npm run typecheck` run the checks. Build the image from source with
 `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
 An end-to-end scenario with a fake GitLab and GitHub lives in [`e2e/`](e2e).
 
 Stack: Node.js 26, TypeScript, Express 5, PostgreSQL, React 19, Material UI.
+Code comments are written in French; the interface and API messages exist in English and French.
 
 ## 🤝 Contributing
 
