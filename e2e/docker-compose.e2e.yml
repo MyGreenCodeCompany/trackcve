@@ -1,0 +1,27 @@
+# Ajoute un faux GitLab HTTPS à la pile pour les tests de bout en bout.
+# Lancement (depuis la racine du projet) :
+#   ./e2e/generate-certs.sh
+#   docker compose -f docker-compose.yml -f e2e/docker-compose.e2e.yml up -d --build
+# Dans TrackCVE, l'URL de l'instance est alors https://mock-gitlab:8443
+# et le jeton glpat-e2e-test-token (certificat interne : e2e/certs/ca.pem).
+services:
+  # Image construite depuis les sources (pas l'image publiée).
+  app:
+    build: .
+    image: trackcve:local
+
+  mock-gitlab:
+    image: node:26-alpine
+    working_dir: /mock
+    command: ['node', 'server.mjs']
+    environment:
+      TLS_CERT: /certs/server.pem
+      TLS_KEY: /certs/server-key.pem
+      MOCK_TOKEN: glpat-e2e-test-token
+      MOCK_API_TOKEN: glpat-e2e-api-token # scope api : création de tickets
+      MOCK_GITHUB_TOKEN: github_pat_e2e_test_token # faux GitHub Enterprise (/api/v3)
+      TOKEN_EXPIRES_IN_DAYS: '10'
+    volumes:
+      - ./e2e/mock-gitlab:/mock:ro
+      - ./e2e/certs:/certs:ro
+    # Pas de port exposé : seul le conteneur « app » y accède, par le réseau Docker.

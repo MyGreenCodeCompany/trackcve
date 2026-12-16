@@ -1,0 +1,24 @@
+# Services d'appoint pour le développement local (l'app tourne avec `npm run dev`).
+# Lancement : `docker compose -f docker-compose.dev.yml up -d`
+name: trackcve-dev
+
+services:
+  db:
+    image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
+    environment:
+      POSTGRES_USER: trackcve
+      POSTGRES_PASSWORD: trackcve
+      POSTGRES_DB: trackcve
+    ports:
+      - '127.0.0.1:5432:5432' # accessible depuis cette machine seulement
+    volumes:
+      - db-dev-data:/var/lib/postgresql
+
+  maildev:
+    image: maildev/maildev:3.0.0@sha256:6e09695961f4aef9016a390ad391314a078220216601b15a35d389a7df2a3855
+    ports:
+      - '127.0.0.1:1080:1080'
+      - '127.0.0.1:1025:1025'
+
+volumes:
+  db-dev-data:
