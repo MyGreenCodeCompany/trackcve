@@ -1,0 +1,57 @@
+name: 🐛 Bug report
+description: Something does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug! English or French are both fine.
+        **Security issues must not be reported here**: see SECURITY.md.
+        Remove tokens, internal URLs and project names from logs before posting.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to …
+        2. Click on …
+        3. See error …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: TrackCVE version
+      description: Image tag (e.g. `trackcve:1.0.0`) or commit.
+    validations:
+      required: true
+  - type: dropdown
+    id: forge
+    attributes:
+      label: Forge involved
+      multiple: true
+      options:
+        - gitlab.com
+        - Self-hosted GitLab
+        - github.com
+        - GitHub Enterprise Server
+        - Servers (Linux agent)
+        - Not related
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Docker and Docker Compose versions, reverse proxy if any.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `docker compose logs app` around the problem (secrets removed).
+      render: shell

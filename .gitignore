@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Certificats de test générés par e2e/generate-certs.sh
+e2e/certs/
+
+# Éditeurs
+.vscode/
+.idea/
+*.swp

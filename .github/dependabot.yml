@@ -1,0 +1,29 @@
+# Mises à jour automatiques proposées par GitHub (pull requests chaque lundi).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      # Correctifs et versions mineures regroupés en une seule pull request.
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+
+  # Images de base du Dockerfile (épinglées par empreinte : Dependabot propose les nouvelles).
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    ignore:
+      # Une nouvelle version majeure de Node.js se valide à la main.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
