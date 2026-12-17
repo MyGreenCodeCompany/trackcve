@@ -5,6 +5,18 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.1.1] - 2026-12-17
+
+### Corrigé
+
+- La commande d'installation de l'agent proposait une adresse en `http://` derrière un reverse proxy HTTPS : elle reprend maintenant l'adresse du navigateur (ou `X-Forwarded-Proto`) quand `APP_PUBLIC_URL` n'est pas réglée.
+- L'agent des serveurs suit les redirections en gardant l'envoi en POST, et signale un envoi raté (redirection, page d'erreur du proxy, jeton refusé) au lieu d'afficher la page reçue. L'installation indique si le premier envoi a échoué.
+- Message d'erreur plus clair quand `APP_ENCRYPTION_KEY` est invalide.
+
+### Documentation
+
+- Guides en anglais (versions françaises en `.fr.md`), génération automatique de la clé et du mot de passe de la base dans `.env`.
+
 ## [0.1.0] - 2026-12-16
 
 Première version publique.
@@ -23,5 +35,6 @@ Première version publique.
 - Plusieurs utilisateurs (admin / utilisateur), partage de projets, thèmes clair et sombre, interface en français et en anglais.
 - Image Docker multi-architecture (amd64, arm64) publiée sur Docker Hub et GitHub Container Registry.
 
-[Non publié]: https://github.com/MyGreenCodeCompany/trackcve/compare/v0.1.0...HEAD
+[Non publié]: https://github.com/MyGreenCodeCompany/trackcve/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/MyGreenCodeCompany/trackcve/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/MyGreenCodeCompany/trackcve/releases/tag/v0.1.0
