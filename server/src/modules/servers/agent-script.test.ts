@@ -30,6 +30,11 @@ describe('scripts des serveurs', () => {
   });
 
   it('garde l’envoi en POST si le serveur redirige (HTTP vers HTTPS)', () => {
-    expect(agentScript(BASE)).toContain('curl -fsS --retry 3 -L --post301 --post302 --post303');
+    expect(agentScript(BASE)).toContain('curl -sS --retry 3 -L --post301 --post302 --post303');
+  });
+
+  it('signalent un premier envoi raté au lieu d’annoncer un succès', () => {
+    expect(agentScript(BASE)).toContain('"TrackCVE : inventaire reçu"*)');
+    expect(installScript(BASE)).toContain('le premier envoi a échoué');
   });
 });

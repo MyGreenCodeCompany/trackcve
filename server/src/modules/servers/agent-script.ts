@@ -82,15 +82,30 @@ trap 'rm -f "$TMP"' EXIT
 inventory > "$TMP"
 TOKEN=$(cat "$TOKEN_FILE")
 
-if command -v curl >/dev/null 2>&1; then
-  # -L et --post30x : en cas de redirection (ex. HTTP vers HTTPS), l'envoi reste un POST.
-  curl -fsS --retry 3 -L --post301 --post302 --post303 -H "Authorization: Bearer $TOKEN" \\
-    -H 'Content-Type: text/plain' --data-binary "@$TMP" "$URL"
-else
-  wget -q -O - --header="Authorization: Bearer $TOKEN" \\
-    --header='Content-Type: text/plain' --post-file="$TMP" "$URL"
-fi
-echo
+send() {
+  if command -v curl >/dev/null 2>&1; then
+    # -L et --post30x : en cas de redirection (ex. HTTP vers HTTPS), l'envoi reste un POST.
+    curl -sS --retry 3 -L --post301 --post302 --post303 -H "Authorization: Bearer $TOKEN" \\
+      -H 'Content-Type: text/plain' --data-binary "@$TMP" "$URL"
+  else
+    wget -q -O - --header="Authorization: Bearer $TOKEN" \\
+      --header='Content-Type: text/plain' --post-file="$TMP" "$URL"
+  fi
+}
+
+# Le serveur confirme la réception par « TrackCVE : inventaire reçu » : toute autre réponse
+# (redirection, page d'erreur d'un proxy, jeton refusé…) est un échec, signalé comme tel.
+RESPONSE=$(send 2>&1) || true
+case "$RESPONSE" in
+  "TrackCVE : inventaire reçu"*)
+    echo "$RESPONSE"
+    ;;
+  *)
+    echo "TrackCVE : échec de l'envoi de l'inventaire à $URL" >&2
+    printf '%s\n' "$RESPONSE" | head -n 8 >&2
+    exit 1
+    ;;
+esac
 `;
 }
 
@@ -203,11 +218,19 @@ else
 fi
 
 # 5. Premier envoi, tout de suite, sous l'utilisateur trackcve.
+# Il sert de test : s'il échoue, l'installation le dit au lieu d'annoncer un succès.
 if command -v runuser >/dev/null 2>&1; then
-  runuser -u "$AGENT_USER" -- /usr/local/bin/trackcve-agent
+  runuser -u "$AGENT_USER" -- /usr/local/bin/trackcve-agent && SENT=1 || SENT=0
 else
-  su -s /bin/sh -c /usr/local/bin/trackcve-agent "$AGENT_USER"
+  su -s /bin/sh -c /usr/local/bin/trackcve-agent "$AGENT_USER" && SENT=1 || SENT=0
 fi
-echo "TrackCVE : installation terminée. Le serveur apparaît dans TrackCVE (analyse en cours)."
+if [ "$SENT" = 1 ]; then
+  echo "TrackCVE : installation terminée. Le serveur apparaît dans TrackCVE (analyse en cours)."
+else
+  echo "TrackCVE : installation faite, mais le premier envoi a échoué (voir ci-dessus)." >&2
+  echo "TrackCVE : vérifiez l'adresse de TrackCVE (APP_PUBLIC_URL, en https derrière un proxy)," >&2
+  echo "TrackCVE : puis relancez l'envoi : sudo -u trackcve trackcve-agent" >&2
+  exit 1
+fi
 `;
 }
