@@ -296,7 +296,9 @@ export function FindingsTable({
         component="form"
         direction={{ xs: 'column', md: 'row' }}
         spacing={1.5}
-        sx={{ mb: 2 }}
+        useFlexGap
+        // Passage à la ligne des filtres quand la largeur manque (sinon la page déborde à droite).
+        sx={{ mb: 2, flexWrap: 'wrap' }}
         onSubmit={(e) => {
           e.preventDefault();
           update({ search });

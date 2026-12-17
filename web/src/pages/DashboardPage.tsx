@@ -14,6 +14,7 @@ import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
@@ -31,11 +32,15 @@ import { HealthCard } from '../components/HealthCard';
 import { TrendCard } from '../components/TrendCard';
 import { t } from '../i18n';
 
-/** Grille responsive : une colonne sur mobile, trois sur grand écran. */
+/**
+ * Grille responsive : une colonne sur mobile, trois sur grand écran.
+ * `min(…, 100%)` : sur un écran plus étroit que la largeur minimale (iPhone), la colonne
+ * prend toute la largeur au lieu de faire déborder la page à droite.
+ */
 const grid = (min: number) => ({
   display: 'grid',
   gap: 2,
-  gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))`,
+  gridTemplateColumns: `repeat(auto-fit, minmax(min(${min}px, 100%), 1fr))`,
 });
 
 export function DashboardPage() {
@@ -163,54 +168,57 @@ export function DashboardPage() {
                 </Typography>
               </CardContent>
             ) : (
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>{t('Vulnérabilité')}</TableCell>
-                    <TableCell>{t('Score')}</TableCell>
-                    <TableCell>{t('Touche')}</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {data.latestVulnerabilities.map((v) => (
-                    <TableRow key={v.vulnerabilityId} hover>
-                      <TableCell>
-                        <RouterLink
-                          to={`/vulnerabilites?search=${encodeURIComponent(v.vulnerabilityId)}`}
-                          sx={{ fontWeight: 600 }}
-                        >
-                          {v.vulnerabilityId}
-                        </RouterLink>
-                        <Typography variant="body2" color="text.secondary">
-                          {v.packageName} · {formatDateTime(v.detectedAt)}
-                        </Typography>
-                        {v.summary && (
-                          <Typography
-                            variant="body2"
-                            color="text.secondary"
-                            noWrap
-                            sx={{ maxWidth: 320 }}
-                          >
-                            {v.summary}
-                          </Typography>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <CvssScore score={v.cvssScore} />
-                      </TableCell>
-                      <TableCell>
-                        {v.projects.join(', ')}
-                        {v.servers.length > 0 && (
-                          <Typography variant="body2" color="text.secondary">
-                            {v.servers.length > 1 ? t('Serveurs') : t('Serveur')} :{' '}
-                            {v.servers.join(', ')}
-                          </Typography>
-                        )}
-                      </TableCell>
+              <TableContainer>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>{t('Vulnérabilité')}</TableCell>
+                      <TableCell>{t('Score')}</TableCell>
+                      <TableCell>{t('Touche')}</TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHead>
+                  <TableBody>
+                    {data.latestVulnerabilities.map((v) => (
+                      <TableRow key={v.vulnerabilityId} hover>
+                        <TableCell>
+                          <RouterLink
+                            to={`/vulnerabilites?search=${encodeURIComponent(v.vulnerabilityId)}`}
+                            sx={{ fontWeight: 600 }}
+                          >
+                            {v.vulnerabilityId}
+                          </RouterLink>
+                          <Typography variant="body2" color="text.secondary">
+                            {v.packageName} · {formatDateTime(v.detectedAt)}
+                          </Typography>
+                          {v.summary && (
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                              noWrap
+                              // Plus étroit sur téléphone : les colonnes Score et Touche restent visibles.
+                              sx={{ maxWidth: { xs: 150, sm: 320 } }}
+                            >
+                              {v.summary}
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <CvssScore score={v.cvssScore} />
+                        </TableCell>
+                        <TableCell>
+                          {v.projects.join(', ')}
+                          {v.servers.length > 0 && (
+                            <Typography variant="body2" color="text.secondary">
+                              {v.servers.length > 1 ? t('Serveurs') : t('Serveur')} :{' '}
+                              {v.servers.join(', ')}
+                            </Typography>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
             )}
           </Card>
         </StaggerItem>

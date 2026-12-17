@@ -17,6 +17,7 @@ import Tab from '@mui/material/Tab';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Tabs from '@mui/material/Tabs';
@@ -525,26 +526,28 @@ function SimpleTable({
           <Typography color="text.secondary">{empty}</Typography>
         </CardContent>
       ) : (
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              {head.map((h) => (
-                <TableCell key={h} sx={{ fontWeight: 700 }}>
-                  {h}
-                </TableCell>
-              ))}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.key} hover>
-                {row.cells.map((cell, i) => (
-                  <TableCell key={i}>{cell}</TableCell>
+        <TableContainer>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                {head.map((h) => (
+                  <TableCell key={h} sx={{ fontWeight: 700 }}>
+                    {h}
+                  </TableCell>
                 ))}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={row.key} hover>
+                  {row.cells.map((cell, i) => (
+                    <TableCell key={i}>{cell}</TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
       )}
     </Card>
   );
