@@ -69,37 +69,36 @@ donne aussi un `docker-compose.yml` minimal).
 
 ## 3. Configurer le fichier `.env`
 
+**a. Créez le fichier et ses deux secrets.** Lancez ces commandes dans le dossier de TrackCVE (Linux et macOS) :
+
 ```bash
 cp .env.example .env
+KEY=$(openssl rand -base64 32)
+DB_PASSWORD=$(openssl rand -hex 24)
+sed -i.bak \
+  -e "s|^APP_ENCRYPTION_KEY=.*|APP_ENCRYPTION_KEY=$KEY|" \
+  -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$DB_PASSWORD|" \
+  -e "s|^DATABASE_URL=.*|DATABASE_URL=postgres://trackcve:$DB_PASSWORD@db:5432/trackcve|" \
+  .env && rm .env.bak
+grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|DATABASE_URL)=' .env
 ```
 
-Puis ouvrez `.env` et renseignez **trois choses** :
+Elles copient `.env.example` en `.env`, puis y écrivent :
 
-**a. La clé de chiffrement.** Elle chiffre en base les jetons GitLab, le mot de passe SMTP et les webhooks.
+- la **clé de chiffrement** (`APP_ENCRYPTION_KEY`, 32 octets aléatoires en base64), qui chiffre en base les jetons
+  GitLab/GitHub, le mot de passe SMTP et les webhooks ;
+- le **mot de passe de la base**, aux deux endroits où il sert (`POSTGRES_PASSWORD` et `DATABASE_URL`).
 
-```bash
-openssl rand -base64 32
-```
+La dernière commande affiche les trois lignes : chacune doit avoir une valeur après le `=`.
 
-Collez le résultat après `APP_ENCRYPTION_KEY=`.
-
-> ⚠️ Sauvegardez cette clé hors du serveur (gestionnaire de mots de passe). Sans elle, les secrets enregistrés
+> ⚠️ Sauvegardez la clé hors du serveur (gestionnaire de mots de passe). Sans elle, les secrets enregistrés
 > ne peuvent plus être déchiffrés et il faut ressaisir jetons et mot de passe SMTP.
 
-**b. Le mot de passe de la base.** Choisissez-en un sans caractère spécial, pour ne pas avoir à l'encoder dans l'URL :
+Pour modifier `.env` à la main, lancez `openssl rand -base64 32` et collez **son résultat** après `APP_ENCRYPTION_KEY=`.
+N'écrivez jamais la commande elle-même dans `.env` (`APP_ENCRYPTION_KEY=$(openssl rand -base64 32)`) : Docker ne
+l'exécute pas, et TrackCVE refuse de démarrer.
 
-```bash
-openssl rand -hex 24
-```
-
-Mettez-le **aux deux endroits** : `POSTGRES_PASSWORD` et dans `DATABASE_URL`.
-
-```ini
-POSTGRES_PASSWORD=3f9c...e1
-DATABASE_URL=postgres://trackcve:3f9c...e1@db:5432/trackcve
-```
-
-**c. Les ports**, si 3000 (application) ou 1080 (MailDev) sont déjà pris sur la machine :
+**b. Les ports**, si 3000 (application) ou 1080 (MailDev) sont déjà pris sur la machine :
 
 ```ini
 APP_PORT=8080
@@ -357,7 +356,7 @@ nouveau volume vide, puis restauration de la sauvegarde.
 | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `docker compose up` : « env file .env not found »                                 | Créez le fichier : `cp .env.example .env`, puis l'étape 3.                                                                        |
 | `docker compose up` : « port is already allocated »                               | Le port est pris : changez `APP_PORT` ou `MAILDEV_PORT` dans `.env`.                                                              |
-| `app` redémarre en boucle, journal « APP_ENCRYPTION_KEY doit contenir 32 octets » | Clé absente ou mal copiée : régénérez-la (`openssl rand -base64 32`).                                                             |
+| `app` redémarre en boucle, journal « APP_ENCRYPTION_KEY doit contenir 32 octets » | Clé absente, mal copiée, ou commande écrite à la place de son résultat : refaites l'étape 3.a.                                    |
 | Journal « password authentication failed »                                        | Mot de passe différent entre `POSTGRES_PASSWORD` et `DATABASE_URL`. Si la base a déjà été créée avec l'ancien, remettez l'ancien. |
 | Connexion GitLab : « certificat non reconnu »                                     | Collez le certificat de l'autorité interne (PEM) dans la connexion.                                                               |
 | Connexion GitLab : « jeton refusé »                                               | Jeton expiré, révoqué ou mal copié ; vérifiez aussi qu'il a le scope `read_api`.                                                  |

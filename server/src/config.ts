@@ -29,7 +29,9 @@ const configSchema = z.object({
 
   /** Clé AES-256 (32 octets en base64) servant à chiffrer les secrets en base. */
   APP_ENCRYPTION_KEY: z.string().refine((value) => Buffer.from(value, 'base64').length === 32, {
-    message: 'APP_ENCRYPTION_KEY doit contenir 32 octets encodés en base64',
+    message:
+      'APP_ENCRYPTION_KEY doit contenir 32 octets encodés en base64. Générez-la avec ' +
+      '`openssl rand -base64 32` et copiez le résultat (pas la commande) dans .env',
   }),
 
   /**

@@ -69,37 +69,36 @@ also gives a minimal `docker-compose.yml`).
 
 ## 3. Fill in the `.env` file
 
+**a. Create the file and its two secrets.** Run these commands in the TrackCVE folder (Linux and macOS):
+
 ```bash
 cp .env.example .env
+KEY=$(openssl rand -base64 32)
+DB_PASSWORD=$(openssl rand -hex 24)
+sed -i.bak \
+  -e "s|^APP_ENCRYPTION_KEY=.*|APP_ENCRYPTION_KEY=$KEY|" \
+  -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$DB_PASSWORD|" \
+  -e "s|^DATABASE_URL=.*|DATABASE_URL=postgres://trackcve:$DB_PASSWORD@db:5432/trackcve|" \
+  .env && rm .env.bak
+grep -E '^(APP_ENCRYPTION_KEY|POSTGRES_PASSWORD|DATABASE_URL)=' .env
 ```
 
-Then open `.env` and set **three things**:
+They copy `.env.example` to `.env`, then write in it:
 
-**a. The encryption key.** It encrypts the GitLab/GitHub tokens, the SMTP password and the webhooks stored in the database.
+- the **encryption key** (`APP_ENCRYPTION_KEY`, 32 random bytes in base64), which encrypts the GitLab/GitHub tokens,
+  the SMTP password and the webhooks stored in the database;
+- the **database password**, in both places where it is needed (`POSTGRES_PASSWORD` and `DATABASE_URL`).
 
-```bash
-openssl rand -base64 32
-```
+The last command shows the three lines: each one must have a value after the `=`.
 
-Paste the result after `APP_ENCRYPTION_KEY=`.
-
-> ⚠️ Keep a copy of this key outside the server (password manager). Without it, stored secrets
+> ⚠️ Keep a copy of the key outside the server (password manager). Without it, stored secrets
 > can no longer be decrypted and you have to enter the tokens and SMTP password again.
 
-**b. The database password.** Pick one without special characters, so it does not need URL encoding:
+To edit `.env` by hand instead, run `openssl rand -base64 32` and paste **its result** after `APP_ENCRYPTION_KEY=`.
+Never write the command itself in `.env` (`APP_ENCRYPTION_KEY=$(openssl rand -base64 32)`): Docker does not run it,
+and TrackCVE refuses to start.
 
-```bash
-openssl rand -hex 24
-```
-
-Put it **in both places**: `POSTGRES_PASSWORD` and inside `DATABASE_URL`.
-
-```ini
-POSTGRES_PASSWORD=3f9c...e1
-DATABASE_URL=postgres://trackcve:3f9c...e1@db:5432/trackcve
-```
-
-**c. The ports**, if 3000 (application) or 1080 (MailDev) are already taken on the machine:
+**b. The ports**, if 3000 (application) or 1080 (MailDev) are already taken on the machine:
 
 ```ini
 APP_PORT=8080
@@ -357,7 +356,7 @@ use a new empty volume, then restore the backup.
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `docker compose up`: "env file .env not found"                         | Create the file: `cp .env.example .env`, then step 3.                                                                      |
 | `docker compose up`: "port is already allocated"                       | The port is taken: change `APP_PORT` or `MAILDEV_PORT` in `.env`.                                                          |
-| `app` keeps restarting, log says `APP_ENCRYPTION_KEY` must be 32 bytes | Key missing or badly copied: generate it again (`openssl rand -base64 32`).                                                |
+| `app` keeps restarting, log says `APP_ENCRYPTION_KEY` must be 32 bytes | Key missing, badly copied, or the command written instead of its result: redo step 3.a.                                    |
 | Log says "password authentication failed"                              | `POSTGRES_PASSWORD` and `DATABASE_URL` differ. If the database was already created with the old one, put the old one back. |
 | GitLab connection: "certificate not recognised"                        | Paste the internal authority's certificate (PEM) into the connection.                                                      |
 | GitLab connection: "token rejected"                                    | Token expired, revoked or badly copied; also check it has the `read_api` scope.                                            |
