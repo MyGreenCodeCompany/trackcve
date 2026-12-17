@@ -28,7 +28,7 @@ import { saveRuntimeUsages } from '../enrichment/runtime-eol.service.js';
 import { detectRuntimes, isRuntimeFile } from '../enrichment/runtimes.js';
 import { matchVulnerabilities } from '../vulnerabilities/matching.service.js';
 import { declaredDependenciesFor, normalizeName } from './direct-deps.js';
-import { dependencyFileKind, isSafeRelativePath } from './dependency-files.js';
+import { dependencyFileKind, isIgnoredPath, isSafeRelativePath } from './dependency-files.js';
 import { runOsvScanner, type ScannedFile } from './osv-scanner.js';
 import { scanProjectImages } from '../images/images.service.js';
 import { decryptSecret } from '../../lib/crypto.js';
@@ -112,6 +112,19 @@ export function buildInventory(scanned: ScannedFile, files: Map<string, string>)
   return [...entries.values()];
 }
 
+/**
+ * Écosystème principal d'un fichier : le plus représenté. Une image mêle paquets système
+ * (Debian:12…) et paquets des langages (PyPI…) : c'est le système qui la décrit le mieux.
+ */
+export function mainEcosystem(inventory: { ecosystem: string }[]): string | null {
+  const counts = new Map<string, number>();
+  for (const { ecosystem } of inventory) counts.set(ecosystem, (counts.get(ecosystem) ?? 0) + 1);
+  let best: string | null = null;
+  for (const [ecosystem, count] of counts)
+    if (best === null || count > counts.get(best)!) best = ecosystem;
+  return best;
+}
+
 /** Télécharge les fichiers de dépendances du dépôt au commit donné. */
 async function fetchDependencyFiles(
   ctx: AppContext,
@@ -131,6 +144,7 @@ async function fetchDependencyFiles(
       }
       if (
         entry.type === 'blob' &&
+        !isIgnoredPath(entry.path) &&
         (dependencyFileKind(entry.path) || isRuntimeFile(entry.path)) &&
         isSafeRelativePath(entry.path)
       ) {
@@ -238,7 +252,7 @@ async function saveInventory(
         .insert({
           repository_id: repositoryId,
           path: file.path,
-          ecosystem: inventory[0]?.ecosystem ?? file.packages[0]?.ecosystem ?? 'inconnu',
+          ecosystem: mainEcosystem(inventory) ?? file.packages[0]?.ecosystem ?? 'inconnu',
           kind: file.path.startsWith(IMAGE_PREFIX)
             ? 'image'
             : (dependencyFileKind(file.path) ?? 'lockfile'),

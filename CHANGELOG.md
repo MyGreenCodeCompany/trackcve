@@ -5,6 +5,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+### Corrigé
+
+- Les dossiers de fixtures de test (`fixtures`, `__fixtures__`, `test-fixtures`, `test_fixtures`, `testdata`) ne sont plus analysés : leurs faux projets, souvent volontairement vulnérables, gonflaient le nombre de vulnérabilités (ex. 430 alertes sur le dépôt de TrackCVE, toutes issues de `e2e/mock-gitlab/fixtures/`). Les Dockerfile et fichiers de version de ces dossiers sont ignorés aussi.
+- Une image de base épinglée avec un tag et une empreinte (`FROM node:26-alpine@sha256:…`) était ignorée sans avertissement : elle est maintenant analysée.
+- Un paquet Debian/Ubuntu annoncé avec et sans epoch (`1:2.38.1-5` et `2.38.1-5`) dans une image n'est plus compté deux fois.
+- L'écosystème affiché pour une image est celui de la majorité de ses paquets (ex. `Debian:12`) et non celui du premier paquet lu.
+
 ## [0.1.1] - 2026-12-17
 
 ### Corrigé

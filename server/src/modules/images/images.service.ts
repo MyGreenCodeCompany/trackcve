@@ -86,7 +86,7 @@ export function pickRegistryTag(
 }
 
 /** Forme (partielle) de la sortie JSON d'osv-scanner en mode image. */
-interface ImageScanOutput {
+export interface ImageScanOutput {
   results?: {
     packages?: { package: { name: string; version?: string; ecosystem: string; purl?: string } }[];
   }[];
@@ -118,20 +118,46 @@ async function runImageScan(binaryPath: string, archive: string, outputFile: str
   });
   const raw = await readFile(outputFile, 'utf8').catch(() => '');
   if (!raw.trim()) return [];
-  const output = JSON.parse(raw) as ImageScanOutput;
-  const packages = new Map<string, ScannedPackage>();
-  for (const result of output.results ?? []) {
-    for (const { package: pkg } of result.packages ?? []) {
-      if (!pkg.version) continue;
-      const key = `${pkg.ecosystem}\u0000${pkg.name}\u0000${pkg.version}`;
-      packages.set(key, {
+  return imagePackages(JSON.parse(raw) as ImageScanOutput);
+}
+
+/** Version Debian sans epoch : « 1:2.38.1-5 » → « 2.38.1-5 ». */
+const withoutEpoch = (version: string) => version.replace(/^\d+:/, '');
+
+/**
+ * Paquets distincts d'une image d'après la sortie d'osv-scanner.
+ *
+ * Les paquets système sont nommés par paquet source (ex. util-linux), mais leur version
+ * vient du paquet binaire : deux binaires d'une même source peuvent annoncer la même
+ * version avec et sans epoch (« 2.38.1-5+deb12u1 » et « 1:2.38.1-5+deb12u1 »).
+ * On n'en garde qu'un, la forme sans epoch, qui est celle des fiches OSV de la source ;
+ * sinon chaque vulnérabilité de ce paquet serait comptée deux fois.
+ */
+export function imagePackages(output: ImageScanOutput): ScannedPackage[] {
+  return dedupeImagePackages(
+    (output.results ?? []).flatMap((result) =>
+      (result.packages ?? []).map(({ package: pkg }) => ({
         name: pkg.name,
-        version: pkg.version,
+        version: pkg.version ?? '',
         ecosystem: pkg.ecosystem,
         purl: pkg.purl ?? null,
         groups: [],
-      });
-    }
+      })),
+    ),
+  );
+}
+
+/** Retire les paquets sans version et les doublons (voir imagePackages). */
+export function dedupeImagePackages(list: ScannedPackage[]): ScannedPackage[] {
+  const packages = new Map<string, ScannedPackage>();
+  for (const pkg of list) {
+    if (!pkg.version) continue;
+    const isOsPackage = /^(Debian|Ubuntu)(:|$)/.test(pkg.ecosystem);
+    const version = isOsPackage ? withoutEpoch(pkg.version) : pkg.version;
+    const key = `${pkg.ecosystem}\u0000${pkg.name}\u0000${version}`;
+    // La forme sans epoch l'emporte, quel que soit l'ordre d'apparition.
+    if (packages.has(key) && version !== pkg.version) continue;
+    packages.set(key, pkg);
   }
   return [...packages.values()];
 }
@@ -168,11 +194,12 @@ export async function scanImage(
     try {
       digest = await client.headDigest();
     } catch (error) {
-      if (cached && fresh(cached.scanned_at)) return cached.packages; // registre indisponible
+      // Registre indisponible : on garde l'analyse en cache.
+      if (cached && fresh(cached.scanned_at)) return dedupeImagePackages(cached.packages);
       throw error;
     }
     if (cached && digest && cached.digest === digest && fresh(cached.scanned_at))
-      return cached.packages;
+      return dedupeImagePackages(cached.packages); // analyses antérieures à la déduplication
 
     const { manifest } = await client.getManifest();
     const archive = await client.saveArchive(manifest, workDir, options.maxBytes);
