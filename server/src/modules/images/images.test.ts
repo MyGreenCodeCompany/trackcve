@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { isNoise } from '../vulnerabilities/matching.service.js';
 import { toSlack, toTeams, chatMessage } from '../alerts/chat.js';
-import { baseImagesFromDockerfiles, isGitLabRegistry, pickRegistryTag } from './images.service.js';
+import {
+  baseImagesFromDockerfiles,
+  dedupeImagePackages,
+  imagePackages,
+  isGitLabRegistry,
+  pickRegistryTag,
+} from './images.service.js';
 import { parseImageReference } from './registry.client.js';
 
 describe('parseImageReference', () => {
@@ -24,6 +30,21 @@ describe('parseImageReference', () => {
     const digest = `sha256:${'a'.repeat(64)}`;
     expect(parseImageReference(`localhost:5000/app@${digest}`)).toMatchObject({
       registry: 'localhost:5000',
+      reference: digest,
+    });
+  });
+
+  it('accepte un tag suivi d’une empreinte (image épinglée)', () => {
+    const digest = `sha256:${'b'.repeat(64)}`;
+    expect(parseImageReference(`node:26-alpine@${digest}`)).toMatchObject({
+      registry: 'registry-1.docker.io',
+      repository: 'library/node',
+      reference: digest,
+      canonical: `docker.io/library/node@${digest}`,
+    });
+    expect(parseImageReference(`localhost:5000/app:1.0@${digest}`)).toMatchObject({
+      registry: 'localhost:5000',
+      repository: 'app',
       reference: digest,
     });
   });
@@ -130,5 +151,54 @@ describe('messages Slack / Teams', () => {
     const text = JSON.stringify(payload);
     expect(text).not.toContain('Action.OpenUrl');
     expect(text).toContain('Faille \\\\*grave\\\\*');
+  });
+});
+
+describe('imagePackages', () => {
+  const pkg = (name: string, version: string, ecosystem = 'Debian:12') => ({
+    package: { name, version, ecosystem },
+  });
+
+  it('ne garde qu’une version Debian annoncée avec et sans epoch', () => {
+    for (const order of [
+      ['1:2.38.1-5+deb12u1', '2.38.1-5+deb12u1'],
+      ['2.38.1-5+deb12u1', '1:2.38.1-5+deb12u1'],
+    ]) {
+      const result = imagePackages({
+        results: [{ packages: order.map((v) => pkg('util-linux', v)) }],
+      });
+      expect(result.map((p) => p.version)).toEqual(['2.38.1-5+deb12u1']);
+    }
+  });
+
+  it('garde les versions réellement différentes et ignore les paquets sans version', () => {
+    const result = imagePackages({
+      results: [
+        {
+          packages: [
+            pkg('setuptools', '56.0.0', 'PyPI'),
+            pkg('setuptools', '57.5.0', 'PyPI'),
+            pkg('openssl', '3.0.14-1~deb12u2'),
+            { package: { name: 'mystere', ecosystem: 'Debian:12' } },
+          ],
+        },
+      ],
+    });
+    expect(result.map((p) => `${p.name}@${p.version}`)).toEqual([
+      'setuptools@56.0.0',
+      'setuptools@57.5.0',
+      'openssl@3.0.14-1~deb12u2',
+    ]);
+  });
+
+  it('déduplique aussi une analyse en cache', () => {
+    const cached = ['1:2.38.1-5', '2.38.1-5'].map((version) => ({
+      name: 'util-linux',
+      version,
+      ecosystem: 'Debian:12',
+      purl: null,
+      groups: [],
+    }));
+    expect(dedupeImagePackages(cached)).toHaveLength(1);
   });
 });

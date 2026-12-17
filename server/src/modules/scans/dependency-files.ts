@@ -60,7 +60,7 @@ const MANIFESTS = new Set([
   'packages.config',
 ]);
 
-/** Dossiers jamais parcourus : dépendances installées, environnements virtuels… */
+/** Dossiers jamais parcourus : dépendances installées, environnements virtuels, fixtures… */
 const EXCLUDED_DIRECTORIES = new Set([
   'node_modules',
   'bower_components',
@@ -70,15 +70,34 @@ const EXCLUDED_DIRECTORIES = new Set([
   '.tox',
   '.git',
   '__pycache__',
+  // Jeux de données de test : faux projets, souvent volontairement vulnérables, qui ne
+  // sont jamais déployés (ex. e2e/fixtures/projet/package-lock.json, Go testdata/).
+  'fixtures',
+  '__fixtures__',
+  'test-fixtures',
+  'test_fixtures',
+  'testdata',
 ]);
+
+/**
+ * Indique si un fichier est dans un dossier à ne jamais analyser (dépendances installées,
+ * environnements virtuels, fixtures de test). Vaut pour les fichiers de dépendances
+ * comme pour les Dockerfile et fichiers de version (.nvmrc…).
+ */
+export function isIgnoredPath(filePath: string): boolean {
+  return filePath
+    .split('/')
+    .slice(0, -1)
+    .some((dir) => EXCLUDED_DIRECTORIES.has(dir.toLowerCase()));
+}
 
 /**
  * Indique si un chemin du dépôt est un fichier de dépendances à récupérer,
  * et de quel type. Renvoie null sinon.
  */
 export function dependencyFileKind(filePath: string): DependencyFileKind | null {
+  if (isIgnoredPath(filePath)) return null;
   const segments = filePath.split('/');
-  if (segments.slice(0, -1).some((dir) => EXCLUDED_DIRECTORIES.has(dir))) return null;
   const name = segments.at(-1) ?? '';
   if (LOCKFILES.has(name)) return 'lockfile';
   if (MANIFESTS.has(name)) return 'manifest';

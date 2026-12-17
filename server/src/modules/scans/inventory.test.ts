@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPurl } from './purl.js';
-import { buildInventory } from './scan.service.js';
+import { buildInventory, mainEcosystem } from './scan.service.js';
 
 describe('buildInventory', () => {
   const files = new Map([
@@ -79,5 +79,19 @@ describe('buildPurl', () => {
       'pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1',
     );
     expect(buildPurl('PyPI', 'django', null)).toBe('pkg:pypi/django');
+  });
+});
+
+describe('mainEcosystem', () => {
+  it('retient l’écosystème le plus représenté (paquets système d’une image)', () => {
+    const inventory = [
+      { ecosystem: 'PyPI' },
+      { ecosystem: 'Debian:12' },
+      { ecosystem: 'Debian:12' },
+      { ecosystem: 'PyPI' },
+      { ecosystem: 'Debian:12' },
+    ];
+    expect(mainEcosystem(inventory)).toBe('Debian:12');
+    expect(mainEcosystem([])).toBeNull();
   });
 });

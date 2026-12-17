@@ -45,8 +45,11 @@ export function parseImageReference(input: string): ImageReference | null {
   let reference = 'latest';
   const at = rest.indexOf('@');
   if (at !== -1) {
+    // « node:26-alpine@sha256:… » : l'empreinte fait foi, le tag n'est qu'indicatif.
     reference = rest.slice(at + 1);
     rest = rest.slice(0, at);
+    const colon = rest.lastIndexOf(':');
+    if (colon > rest.lastIndexOf('/')) rest = rest.slice(0, colon);
   } else {
     const colon = rest.lastIndexOf(':');
     if (colon !== -1) {
