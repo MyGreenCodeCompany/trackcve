@@ -5,6 +5,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.1.2] - 2026-12-17
+
 ### Corrigé
 
 - Les dossiers de fixtures de test (`fixtures`, `__fixtures__`, `test-fixtures`, `test_fixtures`, `testdata`) ne sont plus analysés : leurs faux projets, souvent volontairement vulnérables, gonflaient le nombre de vulnérabilités (ex. 430 alertes sur le dépôt de TrackCVE, toutes issues de `e2e/mock-gitlab/fixtures/`). Les Dockerfile et fichiers de version de ces dossiers sont ignorés aussi.
@@ -42,6 +44,7 @@ Première version publique.
 - Plusieurs utilisateurs (admin / utilisateur), partage de projets, thèmes clair et sombre, interface en français et en anglais.
 - Image Docker multi-architecture (amd64, arm64) publiée sur Docker Hub et GitHub Container Registry.
 
-[Non publié]: https://github.com/MyGreenCodeCompany/trackcve/compare/v0.1.1...HEAD
+[Non publié]: https://github.com/MyGreenCodeCompany/trackcve/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/MyGreenCodeCompany/trackcve/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/MyGreenCodeCompany/trackcve/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/MyGreenCodeCompany/trackcve/releases/tag/v0.1.0
