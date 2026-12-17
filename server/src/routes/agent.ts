@@ -19,13 +19,35 @@ import { saveServerInventory, serverForToken } from '../modules/servers/servers.
 /**
  * Adresse de TrackCVE vue depuis les serveurs : APP_PUBLIC_URL si elle est réglée, sinon
  * l'adresse utilisée par le navigateur. Filtrée : elle est recopiée dans un script shell.
+ *
+ * Sans APP_PUBLIC_URL, derrière un reverse proxy HTTPS, Express voit souvent la requête en
+ * HTTP (TRUST_PROXY non activé). On prend alors, dans l'ordre :
+ * 1. l'en-tête Origin envoyé par le navigateur, s'il désigne le même hôte ;
+ * 2. HTTPS si le proxy l'annonce (X-Forwarded-Proto) : on ne peut que passer de HTTP à
+ *    HTTPS, jamais l'inverse, donc l'en-tête ne permet pas d'affaiblir l'adresse.
  */
 export function publicBaseUrl(ctx: AppContext, req: Request): string {
-  const url = ctx.config.APP_PUBLIC_URL ?? `${req.protocol}://${req.get('host') ?? 'localhost'}`;
+  const url = ctx.config.APP_PUBLIC_URL ?? requestBaseUrl(req);
   const clean = url.replace(/\/+$/, '');
   if (!/^https?:\/\/[A-Za-z0-9.\-:[\]]+(\/[A-Za-z0-9._~\-/]*)?$/.test(clean))
     throw new HttpError(400, 'invalid_public_url', 'Adresse publique de TrackCVE invalide.');
   return clean;
+}
+
+function requestBaseUrl(req: Request): string {
+  const host = req.get('host') ?? 'localhost';
+  const origin = req.get('origin');
+  if (origin) {
+    try {
+      const parsed = new URL(origin);
+      if (parsed.host === host && /^https?:$/.test(parsed.protocol)) return parsed.origin;
+    } catch {
+      // Origin illisible : on l'ignore.
+    }
+  }
+  const forwardedProto = req.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  const protocol = forwardedProto === 'https' ? 'https' : req.protocol;
+  return `${protocol}://${host}`;
 }
 
 export function createAgentRouter(ctx: AppContext): Router {

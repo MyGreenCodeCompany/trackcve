@@ -83,7 +83,8 @@ inventory > "$TMP"
 TOKEN=$(cat "$TOKEN_FILE")
 
 if command -v curl >/dev/null 2>&1; then
-  curl -fsS --retry 3 -X POST -H "Authorization: Bearer $TOKEN" \\
+  # -L et --post30x : en cas de redirection (ex. HTTP vers HTTPS), l'envoi reste un POST.
+  curl -fsS --retry 3 -L --post301 --post302 --post303 -H "Authorization: Bearer $TOKEN" \\
     -H 'Content-Type: text/plain' --data-binary "@$TMP" "$URL"
 else
   wget -q -O - --header="Authorization: Bearer $TOKEN" \\

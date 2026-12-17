@@ -28,4 +28,8 @@ describe('scripts des serveurs', () => {
     expect(install).not.toMatch(/\* \* \* root /);
     expect(agentScript(BASE)).toContain('userdel trackcve');
   });
+
+  it('garde l’envoi en POST si le serveur redirige (HTTP vers HTTPS)', () => {
+    expect(agentScript(BASE)).toContain('curl -fsS --retry 3 -L --post301 --post302 --post303');
+  });
 });

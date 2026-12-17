@@ -243,7 +243,8 @@ Rien d'autre n'est installé : il faut seulement `sh`, `curl` ou `wget`.
 
 - **Sécurité** : c'est le serveur qui envoie sa liste de paquets ; TrackCVE n'a **aucun accès** au serveur.
   Le jeton ne permet que d'envoyer l'inventaire de ce serveur. En cas de doute, « Nouveau jeton » invalide l'ancien.
-- **Réseau** : le serveur doit joindre TrackCVE à l'adresse affichée dans la commande (réglez `APP_PUBLIC_URL`).
+- **Réseau** : le serveur doit joindre TrackCVE à l'adresse affichée dans la commande. Derrière un reverse proxy,
+  réglez `APP_PUBLIC_URL` sur l'adresse en HTTPS (étape 9) pour que la commande n'utilise jamais `http://`.
   Si TrackCVE utilise un certificat interne, ce certificat doit être reconnu par le serveur.
 - **Envoi manuel** : `sudo -u trackcve trackcve-agent`. **Désinstallation** : `sudo trackcve-agent --uninstall`
   (retire aussi l'utilisateur `trackcve`), puis « Supprimer » dans TrackCVE.
@@ -352,18 +353,19 @@ nouveau volume vide, puis restauration de la sauvegarde.
 
 ## 12. Dépannage
 
-| Symptôme                                                                          | Cause probable et solution                                                                                                        |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `docker compose up` : « env file .env not found »                                 | Créez le fichier : `cp .env.example .env`, puis l'étape 3.                                                                        |
-| `docker compose up` : « port is already allocated »                               | Le port est pris : changez `APP_PORT` ou `MAILDEV_PORT` dans `.env`.                                                              |
-| `app` redémarre en boucle, journal « APP_ENCRYPTION_KEY doit contenir 32 octets » | Clé absente, mal copiée, ou commande écrite à la place de son résultat : refaites l'étape 3.a.                                    |
-| Journal « password authentication failed »                                        | Mot de passe différent entre `POSTGRES_PASSWORD` et `DATABASE_URL`. Si la base a déjà été créée avec l'ancien, remettez l'ancien. |
-| Connexion GitLab : « certificat non reconnu »                                     | Collez le certificat de l'autorité interne (PEM) dans la connexion.                                                               |
-| Connexion GitLab : « jeton refusé »                                               | Jeton expiré, révoqué ou mal copié ; vérifiez aussi qu'il a le scope `read_api`.                                                  |
-| Aucun mail reçu                                                                   | Écran Serveur mail > « Envoyer un mail de test », puis lisez le message d'erreur. En essai, regardez MailDev.                     |
-| « Trop de tentatives, réessayez plus tard »                                       | 10 échecs de connexion en 15 minutes depuis la même adresse : attendez 15 minutes.                                                |
-| Scan : « image non analysée » (Docker Hub)                                        | Limite de téléchargements anonymes de Docker Hub : l'image sera réessayée au scan suivant.                                        |
-| Images du registre GitLab non analysées                                           | Ajoutez le scope `read_registry` au jeton de la connexion.                                                                        |
+| Symptôme                                                                          | Cause probable et solution                                                                                                                 |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docker compose up` : « env file .env not found »                                 | Créez le fichier : `cp .env.example .env`, puis l'étape 3.                                                                                 |
+| `docker compose up` : « port is already allocated »                               | Le port est pris : changez `APP_PORT` ou `MAILDEV_PORT` dans `.env`.                                                                       |
+| `app` redémarre en boucle, journal « APP_ENCRYPTION_KEY doit contenir 32 octets » | Clé absente, mal copiée, ou commande écrite à la place de son résultat : refaites l'étape 3.a.                                             |
+| Journal « password authentication failed »                                        | Mot de passe différent entre `POSTGRES_PASSWORD` et `DATABASE_URL`. Si la base a déjà été créée avec l'ancien, remettez l'ancien.          |
+| Connexion GitLab : « certificat non reconnu »                                     | Collez le certificat de l'autorité interne (PEM) dans la connexion.                                                                        |
+| Connexion GitLab : « jeton refusé »                                               | Jeton expiré, révoqué ou mal copié ; vérifiez aussi qu'il a le scope `read_api`.                                                           |
+| Aucun mail reçu                                                                   | Écran Serveur mail > « Envoyer un mail de test », puis lisez le message d'erreur. En essai, regardez MailDev.                              |
+| « Trop de tentatives, réessayez plus tard »                                       | 10 échecs de connexion en 15 minutes depuis la même adresse : attendez 15 minutes.                                                         |
+| Scan : « image non analysée » (Docker Hub)                                        | Limite de téléchargements anonymes de Docker Hub : l'image sera réessayée au scan suivant.                                                 |
+| Images du registre GitLab non analysées                                           | Ajoutez le scope `read_registry` au jeton de la connexion.                                                                                 |
+| L'agent d'un serveur affiche « 301 Moved »                                        | La commande utilisait `http://` derrière un proxy HTTPS : réglez `APP_PUBLIC_URL`, puis relancez la commande donnée par « Nouveau jeton ». |
 
 Les journaux détaillés : `docker compose logs app`. Pour plus de détails, passez `LOG_LEVEL=debug` dans `.env`
 puis `docker compose up -d app`.

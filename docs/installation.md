@@ -243,7 +243,8 @@ Nothing else is installed: it only needs `sh` and `curl` or `wget`.
   `curl -fsSL https://trackcve.your-domain.com/api/v1/agent/install.sh | sudo sh` again updates the agent and keeps its token.
 - **Security**: the server sends its package list; TrackCVE has **no access** to the server.
   The token can only send this server's inventory. If in doubt, "New token" invalidates the old one.
-- **Network**: the server must reach TrackCVE at the address shown in the command (set `APP_PUBLIC_URL`).
+- **Network**: the server must reach TrackCVE at the address shown in the command. Behind a reverse proxy, set
+  `APP_PUBLIC_URL` to the HTTPS address (step 9) so the command never uses `http://`.
   If TrackCVE uses an internal certificate, the server must trust it.
 - **Manual report**: `sudo -u trackcve trackcve-agent`. **Uninstall**: `sudo trackcve-agent --uninstall`
   (also removes the `trackcve` user), then "Delete" in TrackCVE.
@@ -364,6 +365,7 @@ use a new empty volume, then restore the backup.
 | "Too many attempts, try again later"                                   | 10 failed sign-ins in 15 minutes from the same address: wait 15 minutes.                                                   |
 | Scan: "image not analysed" (Docker Hub)                                | Docker Hub's anonymous pull limit: the image will be retried at the next scan.                                             |
 | GitLab registry images not analysed                                    | Add the `read_registry` scope to the connection's token.                                                                   |
+| Server agent prints "301 Moved"                                        | The command used `http://` behind an HTTPS proxy: set `APP_PUBLIC_URL`, then run the new command from "New token" again.   |
 
 Detailed logs: `docker compose logs app`. For more detail, set `LOG_LEVEL=debug` in `.env`
 then run `docker compose up -d app`.
