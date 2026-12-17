@@ -170,16 +170,18 @@ export function ProjectDetailPage() {
         open={sharing}
         onClose={() => setSharing(false)}
       />
-      {isServer ? (
-        <RouterLink to="/serveurs" variant="body2">
-          {t('← Serveurs')}
-        </RouterLink>
-      ) : (
-        <RouterLink to="/projets" variant="body2">
-          {t('← Projets')}
-        </RouterLink>
-      )}
       <PageHeader
+        back={
+          isServer ? (
+            <RouterLink to="/serveurs" variant="body2">
+              {t('← Serveurs')}
+            </RouterLink>
+          ) : (
+            <RouterLink to="/projets" variant="body2">
+              {t('← Projets')}
+            </RouterLink>
+          )
+        }
         title={repo.fullName}
         subtitle={
           repo.access === 'viewer'

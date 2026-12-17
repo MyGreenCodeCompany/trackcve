@@ -1,6 +1,9 @@
 /**
  * En-tête d'écran : titre, sous-titre facultatif et actions à droite,
  * sur un fond animé (vague de chiffres binaires, voir BinaryWave).
+ * Le lien de retour éventuel (`back`) est rendu dans l'en-tête : posé avant,
+ * il serait recouvert par la marge négative de l'en-tête et ne recevrait
+ * plus les clics.
  */
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
@@ -12,8 +15,10 @@ export function PageHeader({
   title,
   subtitle,
   actions,
+  back,
 }: {
   title: ReactNode;
+  back?: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
 }) {
@@ -43,6 +48,7 @@ export function PageHeader({
         }}
       >
         <Box>
+          {back && <Box sx={{ mb: 1 }}>{back}</Box>}
           <Typography variant="h4" component="h1">
             {title}
           </Typography>

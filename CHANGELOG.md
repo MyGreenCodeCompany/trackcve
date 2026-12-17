@@ -5,6 +5,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+### Corrigé
+
+- Le lien de retour « ← Projets » / « ← Serveurs » de la page d'un projet ne réagissait plus au clic (ordinateur comme mobile) : l'en-tête animé de la page le recouvrait. Il est maintenant affiché dans l'en-tête.
+
 ## [0.1.2] - 2026-12-17
 
 ### Corrigé
