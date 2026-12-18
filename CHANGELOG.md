@@ -5,6 +5,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+### Corrigé
+
+- Le lien de retour « ← Projets » / « ← Serveurs » de la page d'un projet ne réagissait plus au clic (ordinateur comme mobile) : l'en-tête animé de la page le recouvrait. Il est maintenant affiché dans l'en-tête.
+- Sur iPhone, les tableaux du tableau de bord (« 5 dernières vulnérabilités »), des jetons d'API (bouton « Supprimer ») et des onglets d'un projet (fichiers, journal des scans, runtimes) coupaient leurs dernières colonnes : ils défilent maintenant horizontalement. Le tableau de bord ne déborde plus de l'écran.
+- Les filtres des pages Projets et Vulnérabilités passent à la ligne quand la largeur manque (tablette, téléphone en paysage) au lieu de faire déborder la page à droite.
+
 ## [0.1.2] - 2026-12-17
 
 ### Corrigé

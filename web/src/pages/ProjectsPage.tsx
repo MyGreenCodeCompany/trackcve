@@ -232,7 +232,10 @@ export function ProjectsPage() {
         component="form"
         direction={{ xs: 'column', sm: 'row' }}
         spacing={1.5}
-        sx={{ mb: 2 }}
+        useFlexGap
+        // Les filtres passent à la ligne quand la largeur manque (tablette, téléphone en paysage) :
+        // sinon la page déborde à droite et le dernier filtre sort de l'écran.
+        sx={{ mb: 2, flexWrap: 'wrap' }}
         onSubmit={(e) => {
           e.preventDefault();
           update({ search });

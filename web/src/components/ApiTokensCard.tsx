@@ -17,6 +17,7 @@ import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
@@ -149,34 +150,36 @@ export function ApiTokensCard({ onNotice }: { onNotice: (n: NoticeValue) => void
           </Stack>
 
           {tokens && tokens.length > 0 && (
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>{t('Nom')}</TableCell>
-                  <TableCell>{t('Jeton')}</TableCell>
-                  <TableCell>{t('Expire')}</TableCell>
-                  <TableCell>{t('Dernière utilisation')}</TableCell>
-                  <TableCell />
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {tokens.map((token) => (
-                  <TableRow key={token.id}>
-                    <TableCell>{token.name}</TableCell>
-                    <TableCell>
-                      <code>{token.tokenHint}</code>
-                    </TableCell>
-                    <TableCell>{formatDateTime(token.expiresAt, t('jamais'))}</TableCell>
-                    <TableCell>{formatDateTime(token.lastUsedAt, t('jamais'))}</TableCell>
-                    <TableCell align="right">
-                      <Button size="small" color="error" onClick={() => void revoke(token)}>
-                        {t('Supprimer')}
-                      </Button>
-                    </TableCell>
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>{t('Nom')}</TableCell>
+                    <TableCell>{t('Jeton')}</TableCell>
+                    <TableCell>{t('Expire')}</TableCell>
+                    <TableCell>{t('Dernière utilisation')}</TableCell>
+                    <TableCell />
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHead>
+                <TableBody>
+                  {tokens.map((token) => (
+                    <TableRow key={token.id}>
+                      <TableCell>{token.name}</TableCell>
+                      <TableCell>
+                        <code>{token.tokenHint}</code>
+                      </TableCell>
+                      <TableCell>{formatDateTime(token.expiresAt, t('jamais'))}</TableCell>
+                      <TableCell>{formatDateTime(token.lastUsedAt, t('jamais'))}</TableCell>
+                      <TableCell align="right">
+                        <Button size="small" color="error" onClick={() => void revoke(token)}>
+                          {t('Supprimer')}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
           )}
         </Stack>
       </CardContent>
