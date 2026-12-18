@@ -5,6 +5,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## [Non publié]
 
+## [0.1.3] - 2026-12-18
+
 ### Corrigé
 
 - Le lien de retour « ← Projets » / « ← Serveurs » de la page d'un projet ne réagissait plus au clic (ordinateur comme mobile) : l'en-tête animé de la page le recouvrait. Il est maintenant affiché dans l'en-tête.
@@ -50,7 +52,8 @@ Première version publique.
 - Plusieurs utilisateurs (admin / utilisateur), partage de projets, thèmes clair et sombre, interface en français et en anglais.
 - Image Docker multi-architecture (amd64, arm64) publiée sur Docker Hub et GitHub Container Registry.
 
-[Non publié]: https://github.com/MyGreenCodeCompany/trackcve/compare/v0.1.2...HEAD
+[Non publié]: https://github.com/MyGreenCodeCompany/trackcve/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/MyGreenCodeCompany/trackcve/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/MyGreenCodeCompany/trackcve/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/MyGreenCodeCompany/trackcve/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/MyGreenCodeCompany/trackcve/releases/tag/v0.1.0
