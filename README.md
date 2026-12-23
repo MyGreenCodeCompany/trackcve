@@ -105,7 +105,7 @@ pick the **Projects** to track, or **add a server**.
 > The image is also published as `ghcr.io/mygreencodecompany/trackcve`. To try alerts without a real SMTP server,
 > use the repository's [`docker-compose.yml`](docker-compose.yml), which ships [MailDev](https://github.com/maildev/maildev),
 > with a `.env` made from [`.env.example`](.env.example): see the [installation guide](docs/installation.md).
-> In production, pin a version (`mygreencode/trackcve:0.1.3`) and put TrackCVE behind an HTTPS reverse proxy,
+> In production, pin a version (`mygreencode/trackcve:1.0.0`) and put TrackCVE behind an HTTPS reverse proxy,
 > as described in the [installation guide](docs/installation.md#9-run-in-production-on-an-internal-server).
 
 ## ⚙️ Configuration

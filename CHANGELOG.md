@@ -5,9 +5,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## Non publié
 
+## [1.0.0] - 2026-12-23
+
 ### Modifié
 
 - TrackCVE passe de la licence MIT à la licence AGPL, version 3 ou ultérieure (`AGPL-3.0-or-later`) : une version modifiée proposée en ligne doit fournir son code source à ses utilisateurs. Les versions 0.1.0 à 0.1.3 ont été publiées sous MIT.
+- Image Docker basée sur la dernière image Node.js 26, et mise à jour des dépendances (dont React Router, Nodemailer et pg-boss).
 
 ## 0.1.3 - 2026-12-18
 
@@ -55,3 +58,5 @@ Première version publique.
 - Serveur MCP pour les assistants IA, avec jetons personnels.
 - Plusieurs utilisateurs (admin / utilisateur), partage de projets, thèmes clair et sombre, interface en français et en anglais.
 - Image Docker multi-architecture (amd64, arm64) publiée sur Docker Hub et GitHub Container Registry.
+
+[1.0.0]: https://github.com/MyGreenCodeCompany/trackcve/releases/tag/v1.0.0
