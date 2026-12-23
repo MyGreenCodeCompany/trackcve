@@ -1,0 +1,14 @@
+{
+  "name": "boutique-front",
+  "version": "1.0.0",
+  "dependencies": {
+    "ejs": "3.1.6",
+    "lodash": "4.17.15"
+  },
+  "devDependencies": {
+    "minimist": "1.2.5"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}
