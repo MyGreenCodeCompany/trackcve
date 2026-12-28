@@ -1,0 +1,57 @@
+# Met à jour la page Docker Hub de l'image (description courte et présentation) à chaque version.
+# Le texte de la présentation est dans docs/docker-hub.md.
+#
+# Déclencheurs :
+# - tag « v1.2.3 », comme la publication de l'image ;
+# - lancement manuel (onglet Actions), pour corriger la page sans publier de version.
+#
+# Utilise la variable DOCKERHUB_USERNAME et le secret DOCKERHUB_TOKEN de docker-publish.yml.
+# Le jeton doit avoir les droits Read, Write & Delete : Docker Hub les exige pour modifier la page.
+name: Description Docker Hub
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-hub-description
+
+jobs:
+  description:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # API de Docker Hub appelée directement : le jeton n'est confié à aucune action tierce.
+      - name: Envoi de la description
+        env:
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          # 100 octets au maximum.
+          SHORT_DESCRIPTION: Self-hosted CVE tracking and alerts for your GitLab/GitHub projects and Linux servers.
+        run: |
+          if [ "$(wc -c < docs/docker-hub.md)" -gt 25000 ]; then
+            echo "::error::docs/docker-hub.md dépasse la limite de Docker Hub (25 000 octets)."
+            exit 1
+          fi
+
+          token=$(jq -n '{identifier: env.DOCKERHUB_USERNAME, secret: env.DOCKERHUB_TOKEN}' \
+            | curl -sS --fail-with-body -H 'Content-Type: application/json' -d @- \
+              https://hub.docker.com/v2/auth/token \
+            | jq -r '.access_token')
+          echo "::add-mask::$token"
+
+          status=$(jq -n --rawfile full docs/docker-hub.md \
+              '{description: env.SHORT_DESCRIPTION, full_description: $full}' \
+            | curl -sS -o response.json -w '%{http_code}' -X PATCH \
+              -H 'Content-Type: application/json' -H "Authorization: Bearer $token" -d @- \
+              "https://hub.docker.com/v2/repositories/$DOCKERHUB_USERNAME/trackcve")
+          if [ "$status" != 200 ]; then
+            echo "::error::Docker Hub a refusé la mise à jour (HTTP $status). En cas de 403, vérifier que DOCKERHUB_TOKEN a les droits Read, Write & Delete."
+            cat response.json
+            exit 1
+          fi

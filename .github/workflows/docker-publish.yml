@@ -9,7 +9,8 @@
 #
 # À configurer une fois dans GitHub (Settings > Secrets and variables > Actions) :
 # - variable DOCKERHUB_USERNAME : votre identifiant Docker Hub ;
-# - secret DOCKERHUB_TOKEN : un « Personal access token » Docker Hub en Read & Write.
+# - secret DOCKERHUB_TOKEN : un « Personal access token » Docker Hub en Read, Write & Delete
+#   (Delete sert à docker-hub-description.yml, qui met à jour la page de l'image).
 # GHCR n'a besoin de rien : le GITHUB_TOKEN du workflow suffit.
 name: Image Docker
 

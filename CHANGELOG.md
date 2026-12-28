@@ -5,6 +5,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions : [S
 
 ## Non publié
 
+### Ajouté
+
+- La page Docker Hub de l'image est mise à jour automatiquement à chaque version, à partir de `docs/docker-hub.md`.
+
 ## [1.0.0] - 2026-12-23
 
 ### Modifié
